@@ -16,8 +16,12 @@ import { StorageModule } from './storage/storage.module';
 import { ChatModule } from './chat/chat.module';
 import { MoodsModule } from './moods/moods.module';
 import { TagsModule } from './tags/tags.module';
+import { AppController } from './app.controller';
+import { AppService } from './app.service';
 
 @Module({
+  controllers: [AppController],
+  providers: [AppService],
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
     TypeOrmModule.forRootAsync({
