@@ -10,9 +10,11 @@ import { Message } from './message.entity';
 import { MessageClientToken } from './message-client-token.entity';
 import { UserBlock } from './user-block.entity';
 import { User } from '../users/user.entity';
+import { StorageModule } from '../storage/storage.module';
 
 @Module({
   imports: [
+    StorageModule,
     TypeOrmModule.forFeature([
       Conversation,
       ConversationParticipant,

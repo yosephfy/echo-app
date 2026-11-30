@@ -1,27 +1,34 @@
 import {
   WebSocketGateway,
   WebSocketServer,
-  OnGatewayInit,
+  OnGatewayConnection,
 } from '@nestjs/websockets';
-import { Server } from 'socket.io';
-import { Secret } from './secret.entity';
+import { Server, Socket } from 'socket.io';
+import { DataSource } from 'typeorm';
+import { SecretItemDto } from './dtos/secret-item.dto';
+import { authenticateSocket } from '../realtime/socket-auth';
 
 @WebSocketGateway({ cors: { origin: '*' } })
-export class SecretsGateway implements OnGatewayInit {
+export class SecretsGateway implements OnGatewayConnection {
   @WebSocketServer() server: Server;
 
-  afterInit(server: Server) {
-    // optional: configure server
+  constructor(private readonly dataSource: DataSource) {}
+
+  async handleConnection(client: Socket) {
+    const userId = await authenticateSocket(client, this.dataSource);
+    if (!userId) return client.disconnect();
+    client.join('authenticated');
   }
 
-  notifyNewSecret(secret: {
-    id: string;
-    text: string;
-    moods?: { code: string; label: string }[];
-    tags?: string[];
-    status: string;
-    createdAt: Date;
-  }) {
-    this.server.emit('secretCreated', secret);
+  notifyNewSecret(secret: SecretItemDto) {
+    this.server.to('authenticated').emit('secretCreated', {
+      id: secret.id,
+      text: secret.text,
+      status: secret.status,
+      createdAt: secret.createdAt,
+      moods: secret.moods,
+      tags: secret.tags,
+      author: secret.author,
+    });
   }
 }

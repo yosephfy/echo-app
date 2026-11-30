@@ -1,11 +1,12 @@
-import { IsOptional, IsString, IsUrl, IsIn } from 'class-validator';
+import { IsOptional, IsString, MaxLength } from 'class-validator';
 
 export class SendMessageDto {
   @IsString()
+  @MaxLength(2000)
   body: string;
 
   @IsOptional()
-  @IsUrl()
+  @IsString()
   attachmentUrl?: string;
 
   @IsOptional()
@@ -14,5 +15,6 @@ export class SendMessageDto {
 
   // Idempotency
   @IsString()
+  @MaxLength(128)
   clientToken: string;
 }

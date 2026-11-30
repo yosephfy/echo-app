@@ -56,7 +56,7 @@ export class Secret {
   @Column({
     type: 'enum',
     enum: SecretStatus,
-    default: SecretStatus.UNDER_REVIEW,
+    default: SecretStatus.PUBLISHED,
   })
   status: SecretStatus;
 

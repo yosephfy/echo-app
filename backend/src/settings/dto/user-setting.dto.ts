@@ -1,5 +1,9 @@
 import {
   IsArray,
+  ArrayMaxSize,
+  IsInt,
+  Max,
+  Min,
   IsNotEmpty,
   IsOptional,
   IsString,
@@ -19,6 +23,7 @@ export class SetUserSettingDto {
 
 export class BulkSetUserSettingsDto {
   @IsArray()
+  @ArrayMaxSize(50)
   @ValidateNested({ each: true })
   @Type(() => SetUserSettingDto)
   items: SetUserSettingDto[];
@@ -31,9 +36,11 @@ export class ListAuditQueryDto {
 
   @IsOptional()
   @Type(() => Number)
+  @IsInt() @Min(1) @Max(10000)
   page?: number;
 
   @IsOptional()
   @Type(() => Number)
+  @IsInt() @Min(1) @Max(100)
   limit?: number;
 }

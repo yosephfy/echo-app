@@ -10,7 +10,6 @@ import useOnboard from "../../hooks/useOnboard";
 import { AccountSettingsStackParamList } from "../../navigation/AccountScreenNavigator";
 import { useAuthStore } from "../../store/authStore";
 import { useTheme } from "../../theme/ThemeContext";
-import { seedSettingsDefinitions } from "../../scripts/seed-setting-defs";
 
 type Props = NativeStackScreenProps<
   AccountSettingsStackParamList,
@@ -79,16 +78,6 @@ export default function SettingsHomeScreen({ navigation }: Props) {
 
     {
       type: "navigation",
-      icon: "lock",
-      label: "Privacy & Security",
-      options: {
-        route: "Privacy",
-        navigation,
-      },
-    } as SettingsRowProps<"navigation">,
-
-    {
-      type: "navigation",
       icon: "file-document",
       label: "About & Terms",
       options: {
@@ -123,11 +112,6 @@ export default function SettingsHomeScreen({ navigation }: Props) {
       disabled: true,
     } as SettingsRowProps<"info">,
 
-    /*  {
-      type: "button",
-      label: "seed",
-      options: { onPress: () => seedSettingsDefinitions() },
-    } as SettingsRowProps<"button">, */
   ];
 
   return (

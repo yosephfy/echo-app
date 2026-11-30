@@ -7,33 +7,44 @@ import {
   MessageBody,
 } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
-import * as jwt from 'jsonwebtoken';
+import { DataSource, Repository } from 'typeorm';
+import { InjectRepository } from '@nestjs/typeorm';
+import { ConversationParticipant } from './conversation-participant.entity';
+import { authenticateSocket } from '../realtime/socket-auth';
 
-@WebSocketGateway({ namespace: '/ws', cors: { origin: '*' } })
+@WebSocketGateway({ cors: { origin: '*' } })
 export class ChatGateway implements OnGatewayConnection {
   @WebSocketServer() server: Server;
 
+  constructor(
+    @InjectRepository(ConversationParticipant)
+    private readonly participants: Repository<ConversationParticipant>,
+    private readonly dataSource: DataSource,
+  ) {}
+
   async handleConnection(client: Socket) {
-    try {
-      const token =
-        client.handshake.auth?.token ||
-        client.handshake.headers?.authorization?.replace(/^Bearer\s+/, '');
-      if (!token) return client.disconnect();
-      const payload: any = jwt.verify(token, process.env.JWT_SECRET!);
-      const userId = payload?.sub || payload?.id;
-      if (!userId) return client.disconnect();
-      (client as any).userId = userId;
-      client.join(`user:${userId}`);
-    } catch {
-      client.disconnect();
-    }
+    const userId = await authenticateSocket(client, this.dataSource);
+    if (!userId) return client.disconnect();
+    client.join(`user:${userId}`);
+    client.join('authenticated');
   }
 
   @SubscribeMessage('conversation:join')
-  handleJoin(
+  async handleJoin(
     @ConnectedSocket() client: Socket,
-    @MessageBody() { conversationId }: { conversationId: string },
+    @MessageBody() body: { conversationId?: string },
   ) {
+    const userId = await authenticateSocket(client, this.dataSource);
+    if (!userId) return client.disconnect();
+    const conversationId = body?.conversationId;
+    if (!conversationId) return;
+    const member = await this.participants.findOne({
+      where: { userId, conversationId },
+    });
+    if (!member) {
+      client.emit('conversation:join:denied', { conversationId });
+      return;
+    }
     client.join(`conversation:${conversationId}`);
     // ack back so the client can log success
     client.emit('conversation:joined', { conversationId });
@@ -42,8 +53,11 @@ export class ChatGateway implements OnGatewayConnection {
   @SubscribeMessage('conversation:leave')
   handleLeave(
     @ConnectedSocket() client: Socket,
-    @MessageBody() { conversationId }: { conversationId: string },
+    @MessageBody() body: { conversationId?: string },
   ) {
+    const userId = client.data.userId;
+    const conversationId = body?.conversationId;
+    if (!userId || !conversationId) return;
     client.leave(`conversation:${conversationId}`);
   }
 

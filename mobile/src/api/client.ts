@@ -2,8 +2,14 @@
 import * as SecureStore from "expo-secure-store";
 import { deduped } from "./dedupe";
 
-//export const BASE_URL = "http://localhost:3000";
-export const BASE_URL = "https://backend-production-c054.up.railway.app";
+const configuredUrl = process.env.EXPO_PUBLIC_API_URL;
+if (!configuredUrl && !__DEV__) {
+  throw new Error("EXPO_PUBLIC_API_URL is required for release builds");
+}
+export const BASE_URL = (configuredUrl || "http://localhost:3000").replace(/\/$/, "");
+if (!/^https?:\/\//.test(BASE_URL)) {
+  throw new Error("EXPO_PUBLIC_API_URL must be an HTTP(S) URL");
+}
 
 interface ClientOptions {
   headers?: Record<string, string>;

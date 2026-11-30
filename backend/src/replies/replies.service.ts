@@ -8,6 +8,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Reply } from './reply.entity';
 import { RepliesGateway } from './replies.gateway';
+import { assertPublishedSecret } from '../secrets/published-secret';
 
 const DEFAULT_LIMIT = 20;
 
@@ -20,6 +21,7 @@ export class RepliesService {
 
   /** Create a new reply, then broadcast it */
   async create(userId: string, secretId: string, text: string) {
+    await assertPublishedSecret(this.repo.manager, secretId);
     // save
     const reply = this.repo.create({ userId, secretId, text });
     const saved = await this.repo.save(reply);
@@ -59,12 +61,13 @@ export class RepliesService {
       secretId: string;
       text: string;
       createdAt: Date;
-      author: { id: string; handle: string; avatarUrl?: string };
+      author: { id: string; handle: string; avatarUrl?: string | null };
     }>;
     total: number;
     page: number;
     limit: number;
   }> {
+    await assertPublishedSecret(this.repo.manager, secretId);
     const rows = await this.repo.find({
       where: { secretId },
       relations: ['author'],
@@ -83,7 +86,10 @@ export class RepliesService {
         avatarUrl: r.author.avatarUrl,
       },
     })); */
-    const items = rows.map((r) => ({ ...r, secretId }));
+    const items = rows.map((r) => ({
+      id: r.id, secretId, text: r.text, createdAt: r.createdAt,
+      author: { id: r.author.id, handle: r.author.handle, avatarUrl: r.author.avatarUrl },
+    }));
     const total = await this.repo.count({ where: { secretId } });
     return { items, total, page, limit };
   }
@@ -101,6 +107,7 @@ export class RepliesService {
     replyId: string,
     text: string,
   ) {
+    await assertPublishedSecret(this.repo.manager, secretId);
     const row = await this.findById(replyId);
     if (row.userId !== userId)
       throw new ForbiddenException('Not allowed to modify this reply');
@@ -128,6 +135,7 @@ export class RepliesService {
 
   /** Delete own reply */
   async remove(userId: string, secretId: string, replyId: string) {
+    await assertPublishedSecret(this.repo.manager, secretId);
     const row = await this.findById(replyId);
     if (row.userId !== userId)
       throw new ForbiddenException('Not allowed to delete this reply');

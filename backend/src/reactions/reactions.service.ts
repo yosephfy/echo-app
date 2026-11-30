@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 import { Reaction, ReactionType } from './reaction.entity';
 import { Secret } from 'src/secrets/secret.entity';
+import { assertPublishedSecret } from '../secrets/published-secret';
 import {
   toSecretItemDto,
   SecretItemDto,
@@ -21,6 +22,7 @@ export class ReactionsService {
     currentType: ReactionType | null;
     counts: Record<ReactionType, number>;
   }> {
+    await assertPublishedSecret(this.repo.manager, secretId);
     // Find existing for this user+secret
     const existing = await this.repo.findOne({ where: { userId, secretId } });
     if (existing) {
@@ -51,6 +53,7 @@ export class ReactionsService {
 
   /** Count how many of each reaction type a secret has */
   async countAll(secretId: string): Promise<Record<ReactionType, number>> {
+    await assertPublishedSecret(this.repo.manager, secretId);
     const counts: Record<ReactionType, number> = {
       [ReactionType.Like]: 0,
       [ReactionType.Love]: 0,
@@ -79,6 +82,7 @@ export class ReactionsService {
     currentType: ReactionType | null;
     counts: Record<ReactionType, number>;
   }> {
+    await assertPublishedSecret(this.repo.manager, secretId);
     const existing = await this.repo.findOne({ where: { userId, secretId } });
     const counts = await this.countAll(secretId);
     return {
@@ -110,7 +114,7 @@ export class ReactionsService {
         's',
         's.id = r.secretId AND s.status IN (:...status) AND (s.userId IS NULL OR s.userId <> :userId)',
         {
-          status: ['published', 'under_review'] as any,
+          status: ['published'] as any,
           userId,
         },
       )
@@ -129,7 +133,7 @@ export class ReactionsService {
         's',
         's.id = r.secretId AND s.status IN (:...status) AND (s.userId IS NULL OR s.userId <> :userId)',
         {
-          status: ['published', 'under_review'] as any,
+          status: ['published'] as any,
           userId,
         },
       )
@@ -143,7 +147,7 @@ export class ReactionsService {
 
     // Step 2: load secrets with relations and allowed statuses
     const secrets = await this.repo.manager.getRepository(Secret).find({
-      where: { id: In(ids), status: In(['published', 'under_review'] as any) },
+      where: { id: In(ids), status: In(['published'] as any) },
       relations: ['author', 'moods', 'tags'],
     });
 

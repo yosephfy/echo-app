@@ -1,12 +1,13 @@
 import { useEffect, useRef } from "react";
-import io, { Socket } from "socket.io-client";
+import { useAuthStore } from "../store/authStore";
+import { retainSocket, releaseSocket } from "./sharedSocket";
 
 export default function useSocket<T>(
   event: string,
   handler: (data: T) => void,
-  url: string = "http://localhost:3000"
+  _url?: string
 ) {
-  const socketRef = useRef<Socket | null>(null);
+  const token = useAuthStore((s) => s.token);
   const handlerRef = useRef(handler);
 
   // Keep latest handler without re-subscribing socket event
@@ -16,8 +17,8 @@ export default function useSocket<T>(
 
   useEffect(() => {
     // 1. Connect (one socket per event/url pair)
-    const socket = io(url, { autoConnect: true });
-    socketRef.current = socket;
+    if (!token) return;
+    const socket = retainSocket(token);
 
     // 2. Listen for event forwarding to latest handler
     const listener = (data: T) => handlerRef.current?.(data);
@@ -26,9 +27,9 @@ export default function useSocket<T>(
     // 3. Cleanup on unmount
     return () => {
       socket.off(event, listener);
-      socket.disconnect();
+      releaseSocket();
     };
-  }, [event, url]);
+  }, [event, token]);
 
   // No return value needed
 }

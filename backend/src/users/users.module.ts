@@ -11,9 +11,11 @@ import { HandleService } from './handle.service';
 import { Cap } from 'src/caps/cap.entity';
 import { Reaction } from 'src/reactions/reaction.entity';
 import { Reply } from 'src/replies/reply.entity';
+import { StorageModule } from '../storage/storage.module';
 
 @Module({
   imports: [
+    StorageModule,
     // e.g. in UsersModule
     TypeOrmModule.forFeature([
       User,

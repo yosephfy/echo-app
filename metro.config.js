@@ -4,7 +4,7 @@ const path = require("path");
 const projectRoot = __dirname;
 const mobileRoot = path.join(projectRoot, "mobile");
 
-// Create a Metro config using the mobile project as the base so Expo/EAS
+// Create a Metro config using the mobile project as the base so Expo
 // bundle the correct entry in a monorepo.
 const config = getDefaultConfig(mobileRoot);
 

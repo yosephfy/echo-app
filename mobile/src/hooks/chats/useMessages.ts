@@ -114,8 +114,8 @@ export function useMessages(conversationId: string, pageSize = 30) {
 
   // Optimistic send: add pending; server/WS will replace it
   const send = useMutation({
-    mutationFn: async (vars: { body: string; attachmentUrl?: string; mimeType?: string }) => {
-      const clientToken = `${my?.id}:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`;
+    mutationFn: async (vars: { body: string; attachmentUrl?: string; mimeType?: string; clientToken: string }) => {
+      const { clientToken } = vars;
       const res = await api.post<ChatMessage>(
         `/chats/${conversationId}/messages`,
         {
@@ -132,7 +132,7 @@ export function useMessages(conversationId: string, pageSize = 30) {
       const snapshot = qc.getQueryData<any>(
         qk.messages(conversationId, pageSize)
       );
-      const clientToken = `${my?.id}:${Date.now()}:${Math.random().toString(36).slice(2, 6)}`;
+      const clientToken = vars.clientToken;
 
       const pending: ChatMessage & {
         __pending?: true;
@@ -260,7 +260,7 @@ export function useMessages(conversationId: string, pageSize = 30) {
     loadMore: () => query.fetchNextPage(),
     refresh: () => query.refetch(),
     send: (body: string, attachmentUrl?: string, mimeType?: string) =>
-      send.mutateAsync({ body, attachmentUrl, mimeType }),
+      send.mutateAsync({ body, attachmentUrl, mimeType, clientToken: `${my?.id}:${Date.now()}:${Math.random().toString(36).slice(2, 10)}` }),
     sending: send.isPending,
     markRead,
   };

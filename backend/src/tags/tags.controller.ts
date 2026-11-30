@@ -1,5 +1,6 @@
 import { Controller, Get, Param, Query } from '@nestjs/common';
 import { TagsService } from './tags.service';
+import { boundedInteger } from '../common/pagination';
 
 @Controller('tags')
 export class TagsController {
@@ -7,20 +8,20 @@ export class TagsController {
 
   @Get()
   list(@Query('limit') limit?: string) {
-    const lim = Math.min(Math.max(parseInt(limit ?? '50', 10) || 50, 1), 200);
+    const lim = boundedInteger(limit, 50, 200);
     return this.tags.list(lim);
   }
 
   @Get('trending')
   trending(@Query('limit') limit?: string, @Query('hours') hours?: string) {
-    const lim = Math.min(Math.max(parseInt(limit ?? '20', 10) || 20, 1), 100);
-    const hrs = Math.min(Math.max(parseInt(hours ?? '24', 10) || 24, 1), 168); // Max 1 week
+    const lim = boundedInteger(limit, 20, 100);
+    const hrs = boundedInteger(hours, 24, 168);
     return this.tags.getTrending(lim, hrs);
   }
 
   @Get('search')
   search(@Query('q') q?: string, @Query('limit') limit?: string) {
-    const lim = Math.min(Math.max(parseInt(limit ?? '20', 10) || 20, 1), 200);
+    const lim = boundedInteger(limit, 20, 200);
     return this.tags.search(q ?? '', lim);
   }
 

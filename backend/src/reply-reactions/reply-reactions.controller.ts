@@ -11,10 +11,12 @@ import {
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { ReplyReactionsService } from './reply-reactions.service';
 import { ReplyReactionType } from './reply-reaction.entity';
+import { IsEnum } from 'class-validator';
 
-type ToggleDto = {
+class ToggleDto {
+  @IsEnum(ReplyReactionType)
   type: ReplyReactionType;
-};
+}
 
 @UseGuards(JwtAuthGuard)
 @Controller('replies/:id/reactions')

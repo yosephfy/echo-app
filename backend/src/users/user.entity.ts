@@ -32,9 +32,9 @@ export class User {
   @Column({ unique: true, nullable: true })
   handle: string;
 
-  /** URL to an avatar image; chosen from a fixed pool */
-  @Column({ nullable: true })
-  avatarUrl?: string;
+  /** Optional user-uploaded avatar URL; clients render initials when absent. */
+  @Column({ type: 'varchar', nullable: true })
+  avatarUrl?: string | null;
 
   @Column({ nullable: true })
   bio?: string;

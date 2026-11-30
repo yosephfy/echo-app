@@ -3,7 +3,7 @@ import { create } from "zustand";
 
 interface Preview {
   handle: string;
-  avatarUrl: string;
+  avatarUrl: string | null;
 }
 interface OnboardState {
   preview?: Preview;

@@ -8,7 +8,6 @@ import BookmarksScreen from "../screens/BookmarksScreen";
 import ProfileScreen from "../screens/ProfileScreen";
 
 import SecretDetailScreen from "../screens/SecretDetailScreen";
-import AdminPanelScreen from "../screens/AdminPannelScreen";
 import AccountSettingsNavigator, {
   AccountSettingsStackParamList,
 } from "./AccountScreenNavigator";
@@ -36,7 +35,6 @@ export type RootStackParamList = {
   Tabs: any;
   SecretDetail: any;
   AccountSettings: any;
-  Admin: undefined;
   UserPicker:
     | {
         mode?: "single" | "multiple";
@@ -144,11 +142,6 @@ export default function AppNavigator() {
       <RootStack.Screen
         name="AccountSettings"
         component={AccountSettingsNavigator}
-        options={{ headerShown: false }}
-      />
-      <RootStack.Screen
-        name="Admin"
-        component={AdminPanelScreen}
         options={{ headerShown: false }}
       />
       <RootStack.Screen

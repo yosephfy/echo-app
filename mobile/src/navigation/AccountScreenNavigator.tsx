@@ -10,7 +10,6 @@ import ChangePasswordScreen from "../screens/Settings/ChangePasswordScreen";
 import EditProfileScreen from "../screens/Settings/EditProfileScreen";
 import HelpScreen from "../screens/Settings/HelpScreen";
 import NotificationsScreen from "../screens/Settings/NotificationsScreen";
-import PrivacyScreen from "../screens/Settings/PrivacyScreen";
 import SettingsHomeScreen from "../screens/Settings/SettingsHomeScreen";
 import DeleteAccountScreen from "../screens/Settings/DeleteAccountScreen";
 import { useTheme } from "../theme/ThemeContext";
@@ -21,7 +20,6 @@ export type AccountSettingsStackParamList = {
   ChangeEmail: undefined;
   ChangePassword: undefined;
   Notifications: undefined;
-  Privacy: undefined;
   Display: undefined;
   Account: undefined;
   Help: undefined;
@@ -56,7 +54,6 @@ export default function AccountSettingsNavigator() {
       <Stack.Screen name="ChangeEmail" component={ChangeEmailScreen} />
       <Stack.Screen name="ChangePassword" component={ChangePasswordScreen} />
       <Stack.Screen name="Notifications" component={NotificationsScreen} />
-      <Stack.Screen name="Privacy" component={PrivacyScreen} />
       <Stack.Screen name="Display" component={DisplayScreen} />
       <Stack.Screen name="Help" component={HelpScreen} />
       <Stack.Screen name="About" component={AboutScreen} />

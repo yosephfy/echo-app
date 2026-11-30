@@ -4,6 +4,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 import { Cap } from './cap.entity';
 import { Secret } from 'src/secrets/secret.entity';
+import { assertPublishedSecret } from '../secrets/published-secret';
 import {
   SecretItemDto,
   toSecretItemDto,
@@ -21,6 +22,7 @@ export class CapsService {
     userId: string,
     secretId: string,
   ): Promise<{ hasCapped: boolean; count: number }> {
+    await assertPublishedSecret(this.repo.manager, secretId);
     const existing = await this.repo.findOne({ where: { userId, secretId } });
     if (existing) {
       await this.repo.remove(existing);
@@ -34,11 +36,13 @@ export class CapsService {
 
   /** Total caps for a secret */
   async count(secretId: string): Promise<number> {
+    await assertPublishedSecret(this.repo.manager, secretId);
     return this.repo.count({ where: { secretId } });
   }
 
   /** Did this user cap this secret? */
   async me(userId: string, secretId: string): Promise<boolean> {
+    await assertPublishedSecret(this.repo.manager, secretId);
     const existing = await this.repo.findOne({ where: { userId, secretId } });
     return !!existing;
   }
@@ -66,7 +70,7 @@ export class CapsService {
         's',
         's.id = c.secretId AND s.status IN (:...status) AND (s.userId IS NULL OR s.userId <> :userId)',
         {
-          status: ['published', 'under_review'] as any,
+          status: ['published'] as any,
           userId,
         },
       )
@@ -85,7 +89,7 @@ export class CapsService {
         's',
         's.id = c.secretId AND s.status IN (:...status) AND (s.userId IS NULL OR s.userId <> :userId)',
         {
-          status: ['published', 'under_review'] as any,
+          status: ['published'] as any,
           userId,
         },
       )
@@ -98,7 +102,7 @@ export class CapsService {
     if (ids.length === 0) return { items: [], total, page, limit };
 
     const secrets = await this.repo.manager.getRepository(Secret).find({
-      where: { id: In(ids), status: In(['published', 'under_review'] as any) },
+      where: { id: In(ids), status: In(['published'] as any) },
       relations: ['author', 'moods', 'tags'],
     });
 

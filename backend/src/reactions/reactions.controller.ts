@@ -11,10 +11,12 @@ import {
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { ReactionsService } from './reactions.service';
 import { ReactionType } from './reaction.entity';
+import { IsEnum } from 'class-validator';
 
-type ToggleDto = {
+class ToggleDto {
+  @IsEnum(ReactionType)
   type: ReactionType;
-};
+}
 
 @UseGuards(JwtAuthGuard)
 @Controller('secrets/:id/reactions')
@@ -44,7 +46,6 @@ export class ReactionsController {
     @Param('id') secretId: string,
     @Body() dto: ToggleDto,
   ) {
-    console.log(dto);
     const result = await this.svc.toggle(req.user.userId, secretId, dto.type);
     // return updated status and counts
     return {

@@ -2,9 +2,10 @@ import {
   Injectable,
   BadRequestException,
   NotFoundException,
+  OnModuleInit,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, FindOptionsWhere } from 'typeorm';
+import { Repository, FindOptionsWhere, EntityManager } from 'typeorm';
 
 import { UpdateDefinitionDto, UpsertDefinitionDto } from './dto/definition.dto';
 import {
@@ -18,7 +19,7 @@ import { UserSetting } from './user-setting.entity';
 type CoerceCtx = { type: SettingDefinition['type']; metadata?: any };
 
 @Injectable()
-export class SettingsService {
+export class SettingsService implements OnModuleInit {
   constructor(
     @InjectRepository(SettingDefinition)
     private readonly defRepo: Repository<SettingDefinition>,
@@ -27,6 +28,23 @@ export class SettingsService {
     @InjectRepository(UserSettingChange)
     private readonly auditRepo: Repository<UserSettingChange>,
   ) {}
+
+  async onModuleInit() {
+    await this.defRepo.createQueryBuilder().insert().values({
+      key: 'appearance.theme',
+      section: 'appearance',
+      type: 'enum',
+      defaultValue: 'system',
+      metadata: {
+        label: 'Appearance',
+        options: [
+          { value: 'light', label: 'Light' },
+          { value: 'dark', label: 'Dark' },
+          { value: 'system', label: 'System' },
+        ],
+      },
+    } as any).orIgnore().execute();
+  }
 
   // ---------- Helpers ----------
   private coerceIn(value: string, ctx: CoerceCtx): string {
@@ -154,30 +172,46 @@ export class SettingsService {
       metadata: def.metadata,
     });
 
-    const prev = await this.userRepo.findOne({
-      where: { userId, key: dto.key },
+    return this.userRepo.manager.transaction((manager) =>
+      this.persistSetting(manager, actorId, userId, dto.key, serialized, def, 'api'),
+    );
+  }
+
+  private async persistSetting(
+    manager: EntityManager,
+    actorId: string,
+    userId: string,
+    key: string,
+    serialized: string,
+    def: SettingDefinition,
+    source: string,
+  ) {
+    const userRepo = manager.getRepository(UserSetting);
+    const auditRepo = manager.getRepository(UserSettingChange);
+    const prev = await userRepo.findOne({
+      where: { userId, key },
     });
-    const entity = this.userRepo.create({
+    const entity = userRepo.create({
       ...(prev ?? {}),
       userId,
-      key: dto.key,
+      key,
       value: serialized,
       updatedBy: actorId,
     });
-    await this.userRepo.save(entity);
+    await userRepo.save(entity);
 
-    await this.auditRepo.save(
-      this.auditRepo.create({
+    await auditRepo.save(
+      auditRepo.create({
         userId,
-        key: dto.key,
+        key,
         oldValue: prev?.value ?? null,
         newValue: serialized,
         changedBy: actorId,
-        context: { source: 'api' },
+        context: { source },
       }),
     );
 
-    return { key: dto.key, value: this.effectiveValue(def, entity) };
+    return { key, value: this.effectiveValue(def, entity) };
   }
 
   async bulkSetUserSettings(
@@ -187,7 +221,7 @@ export class SettingsService {
   ) {
     const defs = await this.defRepo.find();
     const byKey = new Map(defs.map((d) => [d.key, d]));
-    const results: any[] = [];
+    const changes: Array<{ item: SetUserSettingDto; def: SettingDefinition; serialized: string }> = [];
     for (const item of body.items) {
       const def = byKey.get(item.key);
       if (!def || def.isDeprecated) {
@@ -199,31 +233,15 @@ export class SettingsService {
         type: def.type,
         metadata: def.metadata,
       });
-      const prev = await this.userRepo.findOne({
-        where: { userId, key: item.key },
-      });
-
-      const entity = this.userRepo.create({
-        ...(prev ?? {}),
-        userId,
-        key: item.key,
-        value: serialized,
-        updatedBy: actorId,
-      });
-      await this.userRepo.save(entity);
-      await this.auditRepo.save(
-        this.auditRepo.create({
-          userId,
-          key: item.key,
-          oldValue: prev?.value ?? null,
-          newValue: serialized,
-          changedBy: actorId,
-          context: { source: 'api.bulk' },
-        }),
-      );
-      results.push({ key: item.key, value: this.effectiveValue(def, entity) });
+      changes.push({ item, def, serialized });
     }
-    return results;
+    return this.userRepo.manager.transaction(async (manager) => {
+      const results: Array<{ key: string; value: unknown }> = [];
+      for (const { item, def, serialized } of changes) {
+        results.push(await this.persistSetting(manager, actorId, userId, item.key, serialized, def, 'api.bulk'));
+      }
+      return results;
+    });
   }
 
   async listAudit(userId: string, key?: string, page = 1, limit = 20) {

@@ -1,8 +1,10 @@
 // backend/src/reply-reactions/reply-reactions.service.ts
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { ReplyReaction, ReplyReactionType } from './reply-reaction.entity';
+import { Reply } from '../replies/reply.entity';
+import { assertPublishedSecret } from '../secrets/published-secret';
 
 type ToggleResult = {
   added?: boolean;
@@ -18,9 +20,16 @@ export class ReplyReactionsService {
     private repo: Repository<ReplyReaction>,
   ) {}
 
+  private async assertVisibleReply(replyId: string) {
+    const reply = await this.repo.manager.getRepository(Reply).findOneBy({ id: replyId });
+    if (!reply) throw new NotFoundException('Reply not found');
+    await assertPublishedSecret(this.repo.manager, reply.secretId);
+  }
+
   async countByReply(
     replyId: string,
   ): Promise<Record<ReplyReactionType, number>> {
+    await this.assertVisibleReply(replyId);
     const counts: Record<ReplyReactionType, number> = {
       [ReplyReactionType.Like]: 0,
       [ReplyReactionType.Love]: 0,
@@ -45,6 +54,7 @@ export class ReplyReactionsService {
     userId: string,
     replyId: string,
   ): Promise<{ currentType: ReplyReactionType | null }> {
+    await this.assertVisibleReply(replyId);
     const existing = await this.repo.findOne({ where: { userId, replyId } });
     return { currentType: existing?.type ?? null };
   }
@@ -54,6 +64,7 @@ export class ReplyReactionsService {
     replyId: string,
     type: ReplyReactionType,
   ): Promise<ToggleResult> {
+    await this.assertVisibleReply(replyId);
     const existing = await this.repo.findOne({ where: { userId, replyId } });
     if (existing) {
       if (existing.type === type) {

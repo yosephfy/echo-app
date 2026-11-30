@@ -1,21 +1,18 @@
 import {
   Injectable,
-  Inject,
+  BadRequestException,
   ForbiddenException,
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { In, Repository } from 'typeorm';
+import { DataSource, EntityManager, In, Repository } from 'typeorm';
 import { Secret, SecretStatus } from './secret.entity';
 import { InjectRepository } from '@nestjs/typeorm';
-import Redis from 'ioredis';
-import { Queue } from 'bullmq';
 import { User } from 'src/users/user.entity';
 import { Mood } from 'src/moods/mood.entity';
 import { Tag } from 'src/tags/tag.entity';
 import { Reaction } from 'src/reactions/reaction.entity';
 import { Streak } from 'src/streaks/streak.entity';
-import { DatabaseService } from 'src/database/database.service';
 import { toSecretItemDto, SecretItemDto } from './dtos/secret-item.dto';
 
 const COOLDOWN_SECONDS = 24 * 60 * 60; // 24h
@@ -31,12 +28,9 @@ export class SecretsService {
     private reactionsRepo: Repository<Reaction>,
     @InjectRepository(Streak)
     private streaksRepo: Repository<Streak>,
-    @Inject('REDIS') private redis: Redis,
-    @Inject('MOD_QUEUE') private modQueue: Queue,
-    @Inject('NOTIF_QUEUE') private readonly notifQueue: Queue,
+    private dataSource: DataSource,
     @InjectRepository(Mood) private moodRepo: Repository<Mood>,
     @InjectRepository(Tag) private tagRepo: Repository<Tag>,
-    private databaseService: DatabaseService,
   ) {}
 
   /** Attempt to create a secret for a user, enforcing 24h cooldown */
@@ -46,8 +40,10 @@ export class SecretsService {
     moods?: string[],
     tags?: string[],
   ): Promise<Secret> {
-    const cooldownKey = `cooldown:${userId}`;
-    const ttl = await this.redis.ttl(cooldownKey);
+    if (typeof text !== 'string' || !text.trim() || text.length > 2000) {
+      throw new BadRequestException('Post must contain 1 to 2000 characters');
+    }
+    const ttl = await this.getCooldownSeconds(userId);
 
     if (ttl > 0) {
       throw new ForbiddenException(
@@ -72,80 +68,46 @@ export class SecretsService {
       new Set([...providedTags, ...extractedTags]),
     ).slice(0, 5);
 
-    // Fetch moods
-    let moodEntities: Mood[] = [];
-    if (normMoods.length) {
-      moodEntities = await this.moodRepo.find({
-        where: { code: In(normMoods), active: true },
+    // Lock the user row so concurrent requests cannot both pass the cooldown check.
+    const saved = await this.dataSource.transaction(async (manager) => {
+      await manager
+        .getRepository(User)
+        .createQueryBuilder('user')
+        .setLock('pessimistic_write')
+        .where('user.id = :userId', { userId })
+        .getOneOrFail();
+
+      const latest = await manager.getRepository(Secret).findOne({
+        where: { userId },
+        order: { createdAt: 'DESC' },
       });
-    }
-
-    // Upsert tags
-    const tagEntities: Tag[] = [];
-    for (const slug of normTags) {
-      let existing = await this.tagRepo.findOne({ where: { slug } });
-      if (!existing) {
-        existing = this.tagRepo.create({ slug, raw: slug });
-        try {
-          existing = await this.tagRepo.save(existing);
-        } catch (e) {
-          // race condition: try find again
-          const again = await this.tagRepo.findOne({ where: { slug } });
-          if (again) existing = again;
-          else throw e;
-        }
+      const remaining = this.remainingCooldownSeconds(latest?.createdAt);
+      if (remaining > 0) {
+        throw new ForbiddenException(
+          `Cooldown active. Try again in ${remaining} seconds.`,
+        );
       }
-      existing.usageCount += 1;
-      await this.tagRepo.save(existing);
-      tagEntities.push(existing);
-    }
-
-    // Save the secret (relations set after initial save if needed)
-    const secret = this.secretsRepo.create({ userId, text });
-    const saved = await this.secretsRepo.save(secret);
-
-    if (moodEntities.length) {
-      await this.secretsRepo
-        .createQueryBuilder()
-        .relation(Secret, 'moods')
-        .of(saved.id)
-        .add(moodEntities.map((m) => m.id));
-    }
-    if (tagEntities.length) {
-      await this.secretsRepo
-        .createQueryBuilder()
-        .relation(Secret, 'tags')
-        .of(saved.id)
-        .add(tagEntities.map((t) => t.id));
-    }
-
-    // Set cooldown key
-    await this.redis.set(cooldownKey, '1', 'EX', COOLDOWN_SECONDS);
-
-    await this.modQueue.add('moderate', {
-      secretId: saved.id,
-      text: saved.text,
+      const moodEntities = normMoods.length
+        ? await manager.getRepository(Mood).find({ where: { code: In(normMoods), active: true } })
+        : [];
+      const tagEntities: Tag[] = [];
+      for (const slug of normTags) {
+        await manager.getRepository(Tag).createQueryBuilder()
+          .insert().values({ slug, raw: slug, usageCount: 0 })
+          .orIgnore().execute();
+        await manager.getRepository(Tag).createQueryBuilder()
+          .update().set({ usageCount: () => '"usageCount" + 1' })
+          .where('slug = :slug', { slug }).execute();
+        tagEntities.push((await manager.getRepository(Tag).findOneByOrFail({ slug })));
+      }
+      const secret = manager.getRepository(Secret).create({
+        userId, text, status: SecretStatus.PUBLISHED,
+        moods: moodEntities, tags: tagEntities,
+      });
+      const inserted = await manager.getRepository(Secret).save(secret);
+      await this.updateStreak(userId, manager);
+      return inserted;
     });
-    console.log(`🔔 [SecretsService] Enqueued moderation for ${saved.id}`);
-
-    // 24-h cooldown complete notification
-    await this.notifQueue.add(
-      'cooldown',
-      { userId, type: 'cooldown' },
-      { delay: 24 * 60 * 60 * 1000 }, // 24 hours
-    );
-
-    // 3-h before cooldown ends reminder
-    await this.notifQueue.add(
-      'reminder',
-      { userId, type: 'reminder' },
-      { delay: 21 * 60 * 60 * 1000 }, // 21 hours
-    );
-
-    this.logger.log(`Scheduled cooldown and reminder for user ${userId}`);
-
-    // Update streak after successful secret creation
-    await this.updateStreak(userId);
 
     // now reload with author relation
     const full = await this.secretsRepo.findOne({
@@ -158,23 +120,37 @@ export class SecretsService {
   }
 
   async getCooldownSeconds(userId: string): Promise<number> {
-    const ttl = await this.redis.ttl(`cooldown:${userId}`);
-    // redis.ttl returns -2 if key doesn’t exist, -1 if no expiry
-    return ttl > 0 ? ttl : 0;
+    const latest = await this.secretsRepo.findOne({
+      where: { userId },
+      order: { createdAt: 'DESC' },
+    });
+    return this.remainingCooldownSeconds(latest?.createdAt);
+  }
+
+  private remainingCooldownSeconds(createdAt?: Date): number {
+    if (!createdAt) return 0;
+    return Math.max(
+      0,
+      Math.ceil(
+        (new Date(createdAt).getTime() + COOLDOWN_SECONDS * 1000 - Date.now()) /
+          1000,
+      ),
+    );
   }
 
   /** Returns the cooldown start, total duration, and seconds remaining */
   async getCooldownInfo(userId: string): Promise<{
-    start: string;
+    start: string | null;
     duration: number;
     remaining: number;
   }> {
-    // how many seconds remain before the key expires
-    const ttl = await this.redis.ttl(`cooldown:${userId}`);
-    const remaining = ttl > 0 ? ttl : 0;
-    const startTimestamp = Date.now() - (COOLDOWN_SECONDS - remaining) * 1000;
+    const latest = await this.secretsRepo.findOne({
+      where: { userId },
+      order: { createdAt: 'DESC' },
+    });
+    const remaining = this.remainingCooldownSeconds(latest?.createdAt);
     return {
-      start: new Date(startTimestamp).toISOString(),
+      start: latest?.createdAt?.toISOString() ?? null,
       duration: COOLDOWN_SECONDS,
       remaining,
     };
@@ -187,9 +163,7 @@ export class SecretsService {
       .createQueryBuilder('s')
       .leftJoin('s.reactions', 'r', 'r.createdAt >= :hoursAgo', { hoursAgo })
       .leftJoin('s.replies', 'rep', 'rep.createdAt >= :hoursAgo', { hoursAgo })
-      .where('s.status IN (:...statuses)', {
-        statuses: [SecretStatus.PUBLISHED, SecretStatus.UNDER_REVIEW],
-      })
+      .where('s.status = :published', { published: SecretStatus.PUBLISHED })
       .select('s.id', 'id')
       .addSelect('COUNT(DISTINCT r.id) + COUNT(DISTINCT rep.id)', 'score')
       .groupBy('s.id');
@@ -271,9 +245,7 @@ export class SecretsService {
       .leftJoinAndSelect('s.author', 'author')
       .leftJoinAndSelect('s.moods', 'm')
       .leftJoinAndSelect('s.tags', 'tg')
-      .where('s.status IN (:...statuses)', {
-        statuses: [SecretStatus.PUBLISHED, SecretStatus.UNDER_REVIEW],
-      })
+      .where('s.status = :published', { published: SecretStatus.PUBLISHED })
       .orderBy('s.createdAt', 'DESC')
       .skip((page - 1) * limit)
       .take(limit);
@@ -291,11 +263,7 @@ export class SecretsService {
         search: `%${searchQuery.trim()}%`,
       });
     }
-    const total = await this.secretsRepo.count({
-      where: {
-        status: In([SecretStatus.PUBLISHED, SecretStatus.UNDER_REVIEW]),
-      },
-    });
+    const total = await q.clone().getCount();
 
     const items = await q.getMany();
 
@@ -350,9 +318,7 @@ export class SecretsService {
       .leftJoinAndSelect('s.moods', 'm')
       .leftJoinAndSelect('s.tags', 'tg')
       .where('s.userId = :userId', { userId })
-      .andWhere('s.status IN (:...statuses)', {
-        statuses: [SecretStatus.PUBLISHED, SecretStatus.UNDER_REVIEW],
-      })
+      .andWhere('s.status = :published', { published: SecretStatus.PUBLISHED })
       .orderBy('s.createdAt', 'DESC')
       .skip((page - 1) * limit)
       .take(limit);
@@ -382,7 +348,7 @@ export class SecretsService {
     const secrets = await this.secretsRepo.find({
       where: {
         id: In(ids),
-        status: In([SecretStatus.PUBLISHED, SecretStatus.UNDER_REVIEW] as any),
+        status: SecretStatus.PUBLISHED,
       },
       relations: ['author', 'moods', 'tags'],
     });
@@ -391,7 +357,7 @@ export class SecretsService {
 
   async getSecretById(secretId: string): Promise<Secret | null> {
     return this.secretsRepo.findOne({
-      where: { id: secretId },
+      where: { id: secretId, status: SecretStatus.PUBLISHED },
       relations: ['author', 'moods', 'tags'],
     });
   }
@@ -404,6 +370,8 @@ export class SecretsService {
   private async assertOwner(userId: string, secretId: string): Promise<Secret> {
     const entity = await this.secretsRepo.findOne({ where: { id: secretId } });
     if (!entity) throw new NotFoundException('Secret not found');
+    if (entity.status !== SecretStatus.PUBLISHED)
+      throw new NotFoundException('Secret not found');
     if (entity.userId !== userId)
       throw new ForbiddenException('Not allowed to modify this secret');
     return entity;
@@ -416,9 +384,12 @@ export class SecretsService {
     patch: { text?: string; moods?: string[]; tags?: string[] },
   ) {
     const entity = await this.assertOwner(userId, secretId);
-    const next = { ...entity } as any;
-    if (typeof patch.text === 'string') next.text = patch.text;
-    await this.secretsRepo.update({ id: secretId }, next);
+    if (patch.text !== undefined && (!patch.text.trim() || patch.text.length > 2000)) {
+      throw new BadRequestException('Post must contain 1 to 2000 characters');
+    }
+    if (typeof patch.text === 'string') {
+      await this.secretsRepo.update({ id: secretId }, { text: patch.text });
+    }
 
     // Load current relations to compute diffs safely for many-to-many
     const current = await this.secretsRepo.findOne({
@@ -525,7 +496,7 @@ export class SecretsService {
 
   private extractTagsFromText(text: string): string[] {
     if (!text) return [];
-    const matches = text.match(/#[a-zA-Z0-9_]{2,32}/g) || [];
+    const matches = text.match(/#[a-zA-Z0-9_]{2,32}(?![a-zA-Z0-9_])/g) || [];
     const normalized = matches
       .map((m) => this.normalizeTag(m))
       .filter((v): v is string => typeof v === 'string');
@@ -549,9 +520,7 @@ export class SecretsService {
       .leftJoinAndSelect('s.author', 'author')
       .leftJoinAndSelect('s.moods', 'm')
       .leftJoinAndSelect('s.tags', 'tg')
-      .where('s.status IN (:...statuses)', {
-        statuses: [SecretStatus.PUBLISHED, SecretStatus.UNDER_REVIEW],
-      });
+      .where('s.status = :published', { published: SecretStatus.PUBLISHED });
 
     // Parse query for hashtags and regular text
     let searchText = '';
@@ -562,7 +531,7 @@ export class SecretsService {
       queryTags = extractedTags;
 
       // Remove hashtags from search text for better text search
-      searchText = params.q.replace(/#[a-zA-Z0-9_]{2,32}/g, '').trim();
+      searchText = params.q.replace(/#[a-zA-Z0-9_]+/g, '').trim();
     }
 
     // Combine explicit tags with extracted hashtags from query
@@ -570,23 +539,11 @@ export class SecretsService {
       .map((t) => this.normalizeTag(t))
       .filter(Boolean);
 
-    // Text search using ILIKE for now (can be enhanced with pg_trgm later)
+    // ILIKE works without a database extension.
     if (searchText) {
-      // Try to use pg_trgm similarity search for better results
-      try {
-        // Check if we can use enhanced search with similarity
-        qb.andWhere(
-          '(s.text ILIKE :searchText OR similarity(s.text, :searchText) > 0.1)',
-          {
-            searchText: `%${searchText}%`,
-          },
-        );
-      } catch (error) {
-        // Fallback to simple ILIKE if pg_trgm is not available
-        qb.andWhere('s.text ILIKE :searchText', {
-          searchText: `%${searchText}%`,
-        });
-      }
+      qb.andWhere('s.text ILIKE :searchText', {
+        searchText: `%${searchText}%`,
+      });
     }
 
     // Mood filters
@@ -601,27 +558,13 @@ export class SecretsService {
 
     // Sorting
     if (params.sort === 'relevant' && searchText) {
-      // For relevance, we can add a simple scoring based on text position
-      // Enhanced with pg_trgm similarity if available
-      try {
-        qb.addSelect(
-          'CASE WHEN s.text ILIKE :exactSearchText THEN 2 ELSE similarity(s.text, :searchTextForSimilarity) END',
-          'relevance_score',
-        )
-          .setParameter('exactSearchText', `%${searchText}%`)
-          .setParameter('searchTextForSimilarity', searchText)
-          .orderBy('relevance_score', 'DESC')
-          .addOrderBy('s.createdAt', 'DESC');
-      } catch (error) {
-        // Fallback to simple exact match scoring
-        qb.addSelect(
-          'CASE WHEN s.text ILIKE :exactSearchText THEN 2 ELSE 1 END',
-          'relevance_score',
-        )
-          .setParameter('exactSearchText', `%${searchText}%`)
-          .orderBy('relevance_score', 'DESC')
-          .addOrderBy('s.createdAt', 'DESC');
-      }
+      qb.addSelect(
+        'CASE WHEN s.text ILIKE :exactSearchText THEN 2 ELSE 1 END',
+        'relevance_score',
+      )
+        .setParameter('exactSearchText', `${searchText}%`)
+        .orderBy('relevance_score', 'DESC')
+        .addOrderBy('s.createdAt', 'DESC');
     } else {
       qb.orderBy('s.createdAt', 'DESC');
     }
@@ -675,29 +618,30 @@ export class SecretsService {
   }
 
   /** Update user streak after successful secret creation */
-  private async updateStreak(userId: string): Promise<void> {
+  private async updateStreak(userId: string, manager: EntityManager): Promise<void> {
     const today = new Date().toISOString().split('T')[0]; // YYYY-MM-DD format
     const yesterday = new Date();
     yesterday.setDate(yesterday.getDate() - 1);
     const yesterdayStr = yesterday.toISOString().split('T')[0];
 
     // Find existing streak for user
-    let streak = await this.streaksRepo.findOne({ where: { userId } });
+    const streakRepo = manager.getRepository(Streak);
+    let streak = await streakRepo.findOne({ where: { userId } });
 
     if (!streak) {
       // No streak → create with days = 1 and lastIncrementedOn = today
-      streak = this.streaksRepo.create({
+      streak = streakRepo.create({
         userId,
         days: 1,
         lastIncrementedOn: today,
       });
-      await this.streaksRepo.save(streak);
+      await streakRepo.save(streak);
       this.logger.log(`Created new streak for user ${userId}`);
     } else if (streak.lastIncrementedOn === yesterdayStr) {
       // lastIncrementedOn is yesterday → increment days and set lastIncrementedOn = today
       streak.days += 1;
       streak.lastIncrementedOn = today;
-      await this.streaksRepo.save(streak);
+      await streakRepo.save(streak);
       this.logger.log(
         `Incremented streak for user ${userId} to ${streak.days} days`,
       );
@@ -710,7 +654,7 @@ export class SecretsService {
       // Else → reset days = 1 and lastIncrementedOn = today
       streak.days = 1;
       streak.lastIncrementedOn = today;
-      await this.streaksRepo.save(streak);
+      await streakRepo.save(streak);
       this.logger.log(
         `Reset streak for user ${userId} (last post was not consecutive)`,
       );

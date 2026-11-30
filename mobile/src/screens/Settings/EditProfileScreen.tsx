@@ -14,7 +14,6 @@ import useMe from "../../hooks/useMe";
 import { useTheme } from "../../theme/ThemeContext";
 import { sanitizeHandle, sanitizeText } from "../../utils/sanitize";
 import { StorageKind, uploadFile } from "../../utils/storage";
-import { useSetting } from "../../hooks/useSetting";
 
 export default function EditProfileScreen() {
   const { colors } = useTheme();
@@ -22,9 +21,6 @@ export default function EditProfileScreen() {
   // Me (profile)
   const { user, loading: meLoading, updating, updateProfile } = useMe();
 
-  // Settings via useSetting(key)
-  const [showReactionCounts, setShowReactionCounts, showReactionCountsMeta] =
-    useSetting<boolean>("privacy.showReactionCounts");
 
   // Local input state (pre-populate from me)
   const [handle, setHandle] = useState(user?.handle ?? "");
@@ -42,7 +38,7 @@ export default function EditProfileScreen() {
     setAvatarUrl(user.avatarUrl ?? null);
   }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const loading = meLoading || showReactionCountsMeta.loading;
+  const loading = meLoading;
 
   // Validation helpers
   const canSaveHandle = useMemo(() => {
@@ -80,13 +76,12 @@ export default function EditProfileScreen() {
         { localUri: uri },
         {
           kind: StorageKind.AVATAR,
-          overwrite: true,
-          ids: { userId: user?.id },
           transform: { quality: 0.6 },
         }
       );
       // persist
       await updateProfile({ avatarUrl: url });
+      setAvatarUrl(url);
       Alert.alert("Updated", "Your avatar has been updated.");
     } catch (e: any) {
       setAvatarUrl(user?.avatarUrl ?? null);
@@ -96,15 +91,14 @@ export default function EditProfileScreen() {
     }
   };
 
-  const randomizeAvatar = async () => {
+  const removeAvatar = async () => {
     try {
       setUploading(true);
-      // if you have a dedicated endpoint, call it; otherwise server can randomize on patch
-      const updated = await updateProfile({ avatarUrl: null });
-      if (updated?.avatarUrl) setAvatarUrl(updated.avatarUrl);
-      Alert.alert("Updated", "New avatar generated.");
+      await updateProfile({ avatarUrl: null });
+      setAvatarUrl(null);
+      Alert.alert("Updated", "Your initials will be shown instead.");
     } catch (e: any) {
-      Alert.alert("Error", e?.message ?? "Could not randomize avatar.");
+      Alert.alert("Error", e?.message ?? "Could not remove avatar.");
     } finally {
       setUploading(false);
     }
@@ -172,12 +166,12 @@ export default function EditProfileScreen() {
           />
           <SettingsRow
             type="button"
-            label="Randomize"
-            icon="shuffle"
+            label="Remove"
+            icon="trash"
             options={{
-              onPress: uploading || updating ? () => {} : randomizeAvatar,
+              onPress: uploading || updating ? () => {} : removeAvatar,
             }}
-            disabled={uploading || updating}
+            disabled={uploading || updating || !avatarUrl}
           />
         </View>
       </View>
@@ -204,37 +198,6 @@ export default function EditProfileScreen() {
           onSubmit: submitBio,
         }}
         disabled={updating}
-      />
-
-      {/* Divider */}
-      <View
-        style={{
-          backgroundColor: colors.outline,
-          height: StyleSheet.hairlineWidth,
-          marginVertical: 20,
-        }}
-      />
-
-      {/* Settings via useSetting */}
-      <SettingsRow
-        type="switch"
-        label={
-          showReactionCountsMeta.label ?? "Show reaction counts on my profile"
-        }
-        options={{
-          value: !!showReactionCounts,
-          onValueChange: async (v: boolean) => {
-            try {
-              await setShowReactionCounts(v);
-            } catch (e: any) {
-              Alert.alert(
-                "Not saved",
-                e?.message ?? "Could not update setting."
-              );
-            }
-          },
-        }}
-        disabled={showReactionCountsMeta.loading}
       />
 
       <View style={{ height: 24 }} />

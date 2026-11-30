@@ -1,6 +1,6 @@
 # About Echo
 
-**Echo** is a place to share anonymous thoughts, secrets, and confessions—freely and safely.
+**Echo** is a place to share thoughts, secrets, and confessions under a handle.
 
 ---
 
@@ -12,15 +12,15 @@ We believe in giving people a space to speak their truth without fear of judgmen
 
 ## 🔒 Privacy First
 
-- All posts are anonymous.
-- You can delete your account and data at any time.
-- We never track personal identity or share data with advertisers.
+- Posts show your handle and avatar, if you add one.
+- Your email is used for account access and is not shown in posts.
+- You can request account deletion in Settings.
 
 ---
 
-## 🤖 Moderation
+## Reports
 
-We use a mix of automated filtering and human review to keep the community safe. Posts marked as harmful or abusive will be removed.
+Posts appear immediately. Reports are stored for a future review dashboard; there is no automatic review or removal today.
 
 ---
 

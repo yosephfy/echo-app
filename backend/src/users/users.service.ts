@@ -1,16 +1,17 @@
 import {
+  BadRequestException,
+  Logger,
   ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import * as argon2 from 'argon2';
-import { UpdateAvatarDto } from 'src/auth/dto/update-avatar.dto';
 import { UpdateCredentialsDto } from 'src/auth/dto/update-credentials.dto';
 import { Cap } from 'src/caps/cap.entity';
 import { Reaction } from 'src/reactions/reaction.entity';
 import { Reply } from 'src/replies/reply.entity';
-import { Repository, In } from 'typeorm';
+import { Repository, In, DataSource } from 'typeorm';
 import { RegisterDto } from '../auth/dto/register.dto';
 import { Bookmark } from '../bookmarks/bookmark.entity';
 import { Secret } from '../secrets/secret.entity';
@@ -18,9 +19,15 @@ import { Streak } from '../streaks/streak.entity'; // if you have a Streak entit
 import { HandleService } from './handle.service';
 import { User } from './user.entity';
 import { UserSort } from './dtos/search-users.dto';
+import { StorageService } from '../storage/storage.service';
+import { ConversationParticipant } from '../chat/conversation-participant.entity';
+import { UserBlock } from '../chat/user-block.entity';
+import { UserSetting } from '../settings/user-setting.entity';
+import { UserSettingChange } from '../settings/user-setting-change.entity';
 
 @Injectable()
 export class UsersService {
+  private readonly logger = new Logger(UsersService.name);
   constructor(
     @InjectRepository(User)
     private usersRepo: Repository<User>,
@@ -37,10 +44,39 @@ export class UsersService {
     @InjectRepository(Reply)
     private repliesRepo: Repository<Reply>,
     private handleSvc: HandleService,
+    private storage: StorageService,
+    private dataSource: DataSource,
   ) {}
 
   async findByEmail(email: string): Promise<User | null> {
     return this.usersRepo.findOne({ where: { email } });
+  }
+
+  async findById(id: string): Promise<User> {
+    const user = await this.usersRepo.findOne({ where: { id, active: true } });
+    if (!user) throw new NotFoundException('User not found');
+    return user;
+  }
+
+  async deleteAccount(userId: string): Promise<void> {
+    const user = await this.findById(userId);
+    await this.storage.deleteUserObjects(userId);
+    await this.dataSource.transaction(async (manager) => {
+      await manager.query(
+        'UPDATE conversation_participants SET "lastReadMessageId" = NULL WHERE "lastReadMessageId" IN (SELECT id FROM messages WHERE "authorId" = $1)',
+        [userId],
+      );
+      await manager.getRepository(ConversationParticipant).delete({ userId });
+      await manager.getRepository(UserBlock).createQueryBuilder()
+        .delete().where('"blockerId" = :userId OR "blockedId" = :userId', { userId }).execute();
+      await manager.getRepository(UserSetting).delete({ userId });
+      await manager.getRepository(UserSettingChange).delete({ userId });
+      await manager.getRepository(UserSettingChange).createQueryBuilder()
+        .update().set({ changedBy: null }).where('"changedBy" = :userId', { userId }).execute();
+      await manager.getRepository(UserSetting).createQueryBuilder()
+        .update().set({ updatedBy: null }).where('"updatedBy" = :userId', { userId }).execute();
+      await manager.getRepository(User).remove(user);
+    });
   }
 
   async create(email: string, passwordHash: string): Promise<User> {
@@ -63,16 +99,13 @@ export class UsersService {
       exists = await this.usersRepo.findOne({ where: { handle } });
     } while (exists);
 
-    // 3) Pick avatar
-    const avatarUrl = this.handleSvc.pickAvatar();
-
-    // 4) Create the user
+    // The client renders handle initials until a user uploads an avatar.
     const hash = await argon2.hash(dto.password);
     const user = this.usersRepo.create({
       email: dto.email,
       passwordHash: hash,
       handle,
-      avatarUrl,
+      avatarUrl: null,
     });
 
     const saved = await this.usersRepo.save(user);
@@ -99,11 +132,11 @@ export class UsersService {
       } while (exists);
       user.handle = newHandle;
     }
-    if (opts.avatar) {
-      user.avatarUrl = this.handleSvc.pickAvatar();
-    }
+    const previousAvatar = opts.avatar ? user.avatarUrl : null;
+    if (opts.avatar) user.avatarUrl = null;
 
     const saved = await this.usersRepo.save(user);
+    if (opts.avatar) await this.storage.deleteAvatarObject(userId, previousAvatar).catch((error) => this.logger.warn(`Could not delete old avatar: ${error}`));
     // remove hash before returning
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { passwordHash, ...result } = saved;
@@ -127,12 +160,17 @@ export class UsersService {
     return this.usersRepo.save(user);
   }
 
-  async updateAvatar(userId: string, dto: UpdateAvatarDto) {
+  async updateAvatar(userId: string, dto: { random?: boolean; avatarUrl?: string }) {
     const user = await this.usersRepo.findOne({ where: { id: userId } });
     if (!user) throw new NotFoundException('User not found');
 
-    user.avatarUrl = dto.random ? this.handleSvc.pickAvatar() : dto.avatarUrl;
-    return this.usersRepo.save(user);
+    if (!dto.random && !dto.avatarUrl) throw new BadRequestException('Avatar key is required');
+    if (!dto.random && dto.avatarUrl) await this.storage.assertAvatarObject(userId, dto.avatarUrl);
+    const previousAvatar = user.avatarUrl;
+    user.avatarUrl = dto.random ? null : dto.avatarUrl;
+    const saved = await this.usersRepo.save(user);
+    if (previousAvatar !== saved.avatarUrl) await this.storage.deleteAvatarObject(userId, previousAvatar).catch((error) => this.logger.warn(`Could not delete old avatar: ${error}`));
+    return saved;
   }
 
   async updateProfile(
@@ -143,7 +181,7 @@ export class UsersService {
       handle,
     }: {
       bio?: string;
-      avatarUrl?: string;
+      avatarUrl?: string | null;
       handle?: string;
     },
   ) {
@@ -154,11 +192,13 @@ export class UsersService {
       if (exists) throw new ConflictException('Handle already in use');
       user.handle = handle;
     }
-    if (avatarUrl !== undefined)
-      if (avatarUrl === null) user.avatarUrl = this.handleSvc.pickAvatar();
-      else user.avatarUrl = avatarUrl;
-    if (bio) user.bio = bio;
-    return this.usersRepo.save(user);
+    if (avatarUrl) await this.storage.assertAvatarObject(userId, avatarUrl);
+    const previousAvatar = user.avatarUrl;
+    if (avatarUrl !== undefined) user.avatarUrl = avatarUrl;
+    if (bio !== undefined) user.bio = bio;
+    const saved = await this.usersRepo.save(user);
+    if (previousAvatar !== saved.avatarUrl) await this.storage.deleteAvatarObject(userId, previousAvatar).catch((error) => this.logger.warn(`Could not delete old avatar: ${error}`));
+    return saved;
   }
 
   async getStats(userId: string) {
@@ -166,7 +206,7 @@ export class UsersService {
     const postsCount = await this.secretsRepo.count({
       where: {
         userId,
-        status: In(['published', 'under_review']),
+        status: In(['published']),
       },
     });
 
@@ -185,7 +225,7 @@ export class UsersService {
       .innerJoin('reaction.secret', 'secret')
       .where('secret.userId = :userId', { userId })
       .andWhere('secret.status IN (:...statuses)', {
-        statuses: ['published', 'under_review'],
+        statuses: ['published'],
       })
       .getCount();
 
@@ -200,7 +240,7 @@ export class UsersService {
       .innerJoin('cap.secret', 'secret')
       .where('secret.userId = :userId', { userId })
       .andWhere('secret.status IN (:...statuses)', {
-        statuses: ['published', 'under_review'],
+        statuses: ['published'],
       })
       .getCount();
 
@@ -210,7 +250,7 @@ export class UsersService {
       .leftJoin('secret.replies', 'reply')
       .where('secret.userId = :userId', { userId })
       .andWhere('secret.status IN (:...statuses)', {
-        statuses: ['published', 'under_review'],
+        statuses: ['published'],
       })
       .select('COUNT(reply.id)', 'count')
       .getRawOne()

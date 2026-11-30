@@ -12,7 +12,7 @@ export class AuthService {
 
   async validateUser(email: string, pass: string): Promise<any> {
     const user = await this.usersService.findByEmail(email);
-    if (user && (await argon2.verify(user.passwordHash, pass))) {
+    if (user?.active && (await argon2.verify(user.passwordHash, pass))) {
       const { passwordHash, ...result } = user;
       return result;
     }

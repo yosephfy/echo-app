@@ -8,7 +8,7 @@ import { sanitizeEmail } from "../utils/sanitize";
 
 interface Preview {
   handle: string;
-  avatarUrl: string;
+  avatarUrl: string | null;
 }
 
 export default function useOnboard() {

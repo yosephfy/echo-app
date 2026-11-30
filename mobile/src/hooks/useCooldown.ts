@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "../api/client";
 
 type CooldownInfo = {
-  start: string; // ISO string from server
+  start: string | null; // ISO string when a post exists
   duration: number; // seconds
   remaining: number; // seconds at fetch time
 };

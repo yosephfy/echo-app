@@ -11,6 +11,7 @@ import { AuthGuard } from '@nestjs/passport';
 import { AuthService } from './auth.service';
 import { UsersService } from 'src/users/users.service';
 import { RegisterDto } from './dto/register.dto';
+import { toUserDto } from '../users/dtos/user.dto';
 
 @Controller('auth')
 export class AuthController {
@@ -25,7 +26,7 @@ export class AuthController {
     const user = await this.usersService.register(dto);
     // Optionally auto-login:
     const token = await this.authService.login(user);
-    return { user, ...token };
+    return { user: toUserDto(user as any), ...token };
   }
 
   @UseGuards(AuthGuard('local'))

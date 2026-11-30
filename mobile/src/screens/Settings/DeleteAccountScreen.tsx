@@ -3,9 +3,7 @@ import React from "react";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { AccountSettingsStackParamList } from "../../navigation/AccountScreenNavigator";
 import { api } from "../../api/client";
-import useOnboard from "../../hooks/useOnboard";
 import { useAuthStore } from "../../store/authStore";
-import * as SecureStore from "expo-secure-store";
 import { useTheme } from "../../theme/ThemeContext";
 
 type Props = NativeStackScreenProps<
@@ -14,15 +12,12 @@ type Props = NativeStackScreenProps<
 >;
 const DeleteAccountScreen = ({ navigation }: Props) => {
   const { colors } = useTheme();
-  const { logout } = useOnboard();
-  const { token, setToken } = useAuthStore((s) => s);
+  const signOut = useAuthStore((s) => s.signOut);
 
   const deleteAccount = async () => {
-    logout();
     try {
       await api.del("/users/me");
-      await SecureStore.deleteItemAsync("jwt");
-      setToken(null);
+      await signOut();
     } catch (err: any) {
       Alert.alert("Error", err.message);
     }

@@ -21,6 +21,7 @@ import { useSecretMutations } from "../hooks/useSecretMutations";
 import MoodPickerModal from "./MoodPickerModal";
 import { MOOD_COLOR_MAP } from "../constants/moods";
 import Chip from "./Chip";
+import { scheduleCooldownReminders } from "../utils/localReminders";
 
 const MAX_CHARS = 2000;
 
@@ -55,6 +56,9 @@ export default function ComposerModal() {
         composer.close();
       } else {
         await api.post("/secrets", { text, moods: composer.moods, panic });
+        scheduleCooldownReminders().catch((error) =>
+          console.warn("Could not schedule local reminders:", error)
+        );
         setText("");
         composer.clearMoods();
         setPanic(false);

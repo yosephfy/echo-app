@@ -10,12 +10,6 @@ type Props = NativeStackScreenProps<AccountSettingsStackParamList, "Display">;
 const DisplayScreen = ({ navigation }: Props) => {
   const [value_theme, set_Theme, meta_theme] =
     useSetting<string>("appearance.theme");
-  const [value_fontSize, set_FontSize, meta_fontSize] = useSetting<string>(
-    "appearance.fontSize"
-  );
-
-  const [enabled_reducedAnimation, setEnabled_reducedAnimation] =
-    useSetting<boolean>("appearance.reduceMotion");
 
   const MENU_ITEMS: SectionListData<SettingsRowProps<any>>[] = [
     {
@@ -35,28 +29,6 @@ const DisplayScreen = ({ navigation }: Props) => {
           },
         } as SettingsRowProps<"dropdown">,
 
-        {
-          type: "dropdown",
-          icon: "text-size",
-          label: meta_fontSize.label ?? "Text Size",
-          options: {
-            items: (meta_fontSize.options ?? []).map((o) => ({
-              label: o.label,
-              value: o.value,
-            })),
-            selected: value_fontSize ?? meta_fontSize?.defaultValue ?? "",
-            onSelect: (v: string) => set_FontSize(v),
-          },
-        } as SettingsRowProps<"dropdown">,
-        {
-          type: "switch",
-          label: "Reduce Animation",
-          icon: "animation",
-          options: {
-            value: !!enabled_reducedAnimation,
-            onValueChange: setEnabled_reducedAnimation,
-          },
-        } as SettingsRowProps<"switch">,
       ],
     },
   ];

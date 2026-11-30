@@ -1,8 +1,12 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { DataSource, Repository } from 'typeorm';
 import { SecretsService } from './secrets.service';
-import { SecretStatus } from './secret.entity';
+import { Secret, SecretStatus } from './secret.entity';
+import { Reaction } from '../reactions/reaction.entity';
+import { Streak } from '../streaks/streak.entity';
+import { Mood } from '../moods/mood.entity';
+import { Tag } from '../tags/tag.entity';
 
 // Mock entities to avoid import resolution issues in tests
 const mockSecret = { id: '1', text: 'test', status: SecretStatus.PUBLISHED };
@@ -52,46 +56,32 @@ describe('SecretsService', () => {
       providers: [
         SecretsService,
         {
-          provide: getRepositoryToken('Secret'),
+          provide: getRepositoryToken(Secret),
           useValue: {
             ...mockRepository,
             createQueryBuilder: jest.fn(() => mockQueryBuilder),
           },
         },
         {
-          provide: getRepositoryToken('Reaction'),
+          provide: getRepositoryToken(Reaction),
           useValue: {
             ...mockRepository,
             createQueryBuilder: jest.fn(() => mockQueryBuilder),
           },
         },
         {
-          provide: getRepositoryToken('Mood'),
+          provide: getRepositoryToken(Streak),
           useValue: mockRepository,
         },
         {
-          provide: getRepositoryToken('Tag'),
+          provide: getRepositoryToken(Mood),
           useValue: mockRepository,
         },
         {
-          provide: 'REDIS',
-          useValue: {
-            ttl: jest.fn(),
-            set: jest.fn(),
-          },
+          provide: getRepositoryToken(Tag),
+          useValue: mockRepository,
         },
-        {
-          provide: 'MOD_QUEUE',
-          useValue: {
-            add: jest.fn(),
-          },
-        },
-        {
-          provide: 'NOTIF_QUEUE',
-          useValue: {
-            add: jest.fn(),
-          },
-        },
+        { provide: DataSource, useValue: { transaction: jest.fn() } },
       ],
     }).compile();
 
@@ -100,6 +90,22 @@ describe('SecretsService', () => {
 
   it('should be defined', () => {
     expect(service).toBeDefined();
+  });
+
+  it('derives the cooldown from the latest post, including a removed post', async () => {
+    mockRepository.findOne.mockResolvedValueOnce({
+      status: SecretStatus.REMOVED,
+      createdAt: new Date(Date.now() - 60_000),
+    });
+
+    const remaining = await service.getCooldownSeconds('user1');
+
+    expect(remaining).toBeGreaterThan(23 * 60 * 60);
+    expect(remaining).toBeLessThanOrEqual(24 * 60 * 60);
+    expect(mockRepository.findOne).toHaveBeenCalledWith({
+      where: { userId: 'user1' },
+      order: { createdAt: 'DESC' },
+    });
   });
 
   describe('searchSecrets', () => {
@@ -246,7 +252,7 @@ describe('SecretsService', () => {
     });
 
     it('should extract hashtags from text', () => {
-      const extractTags = (service as any).extractTagsFromText;
+      const extractTags = (service as any).extractTagsFromText.bind(service);
 
       expect(extractTags('Hello #world #test')).toEqual(['world', 'test']);
       expect(extractTags('No hashtags here')).toEqual([]);

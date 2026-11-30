@@ -139,16 +139,19 @@ describe('SecretsController', () => {
         undefined,
         undefined,
         undefined,
-        '0', // should be constrained to 1
+        '1',
         '500', // should be constrained to 100
       );
 
       expect(service.searchSecrets).toHaveBeenCalledWith(
         'user1',
         expect.any(Object),
-        1, // constrained from 0
+        1,
         100, // constrained from 500
       );
+      await expect(controller.search(
+        mockRequest, undefined, undefined, undefined, undefined, '0', '20',
+      )).rejects.toThrow('Pagination values must be positive integers');
     });
 
     it('should trim whitespace from tags and moods', async () => {

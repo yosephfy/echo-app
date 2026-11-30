@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Like, Repository } from 'typeorm';
+import { Repository } from 'typeorm';
 import { Tag } from './tag.entity';
 
 @Injectable()
@@ -8,7 +8,10 @@ export class TagsService {
   constructor(@InjectRepository(Tag) private readonly repo: Repository<Tag>) {}
 
   async list(limit = 50) {
-    return this.repo.find({ order: { usageCount: 'DESC' }, take: limit });
+    return this.repo.createQueryBuilder('tag')
+      .innerJoin('tag.secrets', 'secret', 'secret.status = :status', { status: 'published' })
+      .groupBy('tag.id').orderBy('COUNT(secret.id)', 'DESC')
+      .limit(limit).getMany();
   }
 
   /** Get trending hashtags based on recent usage in secrets */
@@ -18,20 +21,20 @@ export class TagsService {
     // Get tags that have been used in secrets within the specified hours
     const trending = await this.repo
       .createQueryBuilder('tag')
-      .leftJoin('tag.secrets', 'secret')
+      .innerJoin('tag.secrets', 'secret')
       .where('secret.createdAt >= :hoursAgo', { hoursAgo })
-      .andWhere('secret.status IN (:...statuses)', {
-        statuses: ['published', 'under_review'],
-      })
+      .andWhere('secret.status = :status', { status: 'published' })
+      .select('tag.slug', 'slug')
+      .addSelect('tag.raw', 'raw')
+      .addSelect('COUNT(secret.id)', 'count')
       .groupBy('tag.id')
       .orderBy('COUNT(secret.id)', 'DESC')
-      .addOrderBy('tag.usageCount', 'DESC') // Secondary sort by overall usage
       .limit(limit)
-      .getMany();
+      .getRawMany<{ slug: string; raw: string | null; count: string }>();
 
     return trending.map((tag) => ({
       tag: tag.slug,
-      count: tag.usageCount, // Overall count for display
+      count: Number(tag.count),
       slug: tag.slug,
       raw: tag.raw,
     }));
@@ -40,15 +43,18 @@ export class TagsService {
   async search(q: string, limit = 20) {
     const slug = q?.trim().toLowerCase().replace(/^#/, '') ?? '';
     if (!slug) return [];
-    return this.repo.find({
-      where: { slug: Like(`${slug}%`) },
-      order: { usageCount: 'DESC' },
-      take: limit,
-    });
+    return this.repo.createQueryBuilder('tag')
+      .innerJoin('tag.secrets', 'secret', 'secret.status = :status', { status: 'published' })
+      .where('tag.slug LIKE :slug', { slug: `${slug}%` })
+      .groupBy('tag.id').orderBy('COUNT(secret.id)', 'DESC')
+      .limit(limit).getMany();
   }
 
   async get(slug: string) {
     const s = slug?.trim().toLowerCase().replace(/^#/, '') ?? '';
-    return this.repo.findOne({ where: { slug: s } });
+    return this.repo.createQueryBuilder('tag')
+      .innerJoin('tag.secrets', 'secret', 'secret.status = :status', { status: 'published' })
+      .where('tag.slug = :slug', { slug: s })
+      .groupBy('tag.id').getOne();
   }
 }

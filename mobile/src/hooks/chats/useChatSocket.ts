@@ -1,11 +1,11 @@
-import { io, Socket } from "socket.io-client";
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { useAuthStore } from "../../store/authStore";
-import { BASE_URL } from "../../api/client";
+import { getSharedSocket, retainSocket, releaseSocket } from "../sharedSocket";
 
-let sock: Socket | null = null;
+const roomReconnect = new Map<string, () => void>();
+
 export function getChatSocket() {
-  return sock;
+  return getSharedSocket();
 }
 
 export default function useChatSocket() {
@@ -14,11 +14,10 @@ export default function useChatSocket() {
   useEffect(() => {
     if (!token) return;
     // connect with token in auth
-    sock = io(`${BASE_URL}/ws`, { auth: { token } });
+    retainSocket(token);
 
     return () => {
-      sock?.disconnect();
-      sock = null;
+      releaseSocket();
     };
   }, [token]);
 }
@@ -27,6 +26,11 @@ export function joinConversationRoom(conversationId: string) {
   const s = getChatSocket();
   if (!s) return;
   s.emit("conversation:join", { conversationId });
+  const previous = roomReconnect.get(conversationId);
+  if (previous) s.off("connect", previous);
+  const reconnect = () => s.emit("conversation:join", { conversationId });
+  roomReconnect.set(conversationId, reconnect);
+  s.on("connect", reconnect);
   // optional: listen once for ack to confirm room join
   const onJoined = (payload: any) => {
     if (payload?.conversationId === conversationId) {
@@ -37,5 +41,9 @@ export function joinConversationRoom(conversationId: string) {
   s.on("conversation:joined", onJoined);
 }
 export function leaveConversationRoom(conversationId: string) {
-  getChatSocket()?.emit("conversation:leave", { conversationId });
+  const s = getChatSocket();
+  const reconnect = roomReconnect.get(conversationId);
+  if (reconnect) s?.off("connect", reconnect);
+  roomReconnect.delete(conversationId);
+  s?.emit("conversation:leave", { conversationId });
 }

@@ -13,10 +13,13 @@ import {
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RepliesService } from './replies.service';
+import { IsString, MaxLength, MinLength } from 'class-validator';
+import { boundedInteger } from '../common/pagination';
 
-type CreateReplyDto = {
+class CreateReplyDto {
+  @IsString() @MinLength(1) @MaxLength(1000)
   text: string;
-};
+}
 
 @UseGuards(JwtAuthGuard)
 @Controller('secrets/:id/replies')
@@ -40,8 +43,8 @@ export class RepliesController {
     @Query('page') page = '1',
     @Query('limit') limit = '20',
   ) {
-    const pageNum = Math.max(parseInt(page, 10), 1);
-    const limitNum = Math.min(Math.max(parseInt(limit, 10), 1), 100);
+    const pageNum = boundedInteger(page, 1, 10000);
+    const limitNum = boundedInteger(limit, 20, 100);
     return this.svc.list(secretId, pageNum, limitNum);
   }
 

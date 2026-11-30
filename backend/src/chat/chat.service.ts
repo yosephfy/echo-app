@@ -3,6 +3,7 @@ import {
   ForbiddenException,
   NotFoundException,
   BadRequestException,
+  ConflictException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, In } from 'typeorm';
@@ -13,6 +14,7 @@ import { MessageClientToken } from './message-client-token.entity';
 import { UserBlock } from './user-block.entity';
 import { User } from '../users/user.entity'; // adjust path
 import { ChatGateway } from './chat.gateway'; // <- to emit WS events
+import { StorageService } from '../storage/storage.service';
 
 @Injectable()
 export class ChatService {
@@ -28,6 +30,7 @@ export class ChatService {
     private readonly blockRepo: Repository<UserBlock>,
     @InjectRepository(User) private readonly userRepo: Repository<User>,
     private readonly gateway: ChatGateway,
+    private readonly storage: StorageService,
   ) {}
 
   private async assertMember(userId: string, conversationId: string) {
@@ -51,6 +54,8 @@ export class ChatService {
   async startOneToOne(myId: string, peerUserId: string) {
     if (myId === peerUserId)
       throw new BadRequestException('Cannot chat with yourself');
+    const peer = await this.userRepo.findOne({ where: { id: peerUserId, active: true }, select: ['id'] });
+    if (!peer) throw new NotFoundException('Peer not found');
     await this.assertNotBlocked(myId, peerUserId);
 
     // Try reuse: 2 participants exactly, one is me and one is peer
@@ -222,6 +227,16 @@ export class ChatService {
   ) {
     await this.assertMember(userId, conversationId);
 
+    if (!clientToken || clientToken.length > 128) throw new BadRequestException('Invalid client token');
+    if (typeof body !== 'string' || body.length > 2000) throw new BadRequestException('Message is too long');
+    if (!body.trim() && !attachmentUrl) throw new BadRequestException('Message is empty');
+    if (attachmentUrl) {
+      if (mimeType !== 'image/jpeg' && mimeType !== 'image/png' && mimeType !== 'image/webp') {
+        throw new BadRequestException('Unsupported attachment type');
+      }
+      await this.storage.assertChatObject(userId, conversationId, attachmentUrl);
+    }
+
     // Idempotency
     const tokenHit = await this.tokenRepo.findOne({ where: { clientToken } });
     if (tokenHit) {
@@ -229,38 +244,46 @@ export class ChatService {
         where: { id: tokenHit.messageId },
         relations: ['author'],
       });
-      if (existing) return this.serializeMessage(existing);
+      if (existing) {
+        if (existing.authorId !== userId || existing.conversationId !== conversationId) {
+          throw new ConflictException('Client token belongs to another message');
+        }
+        return this.serializeMessage(existing);
+      }
     }
 
-    // Create
-    const msg = await this.msgRepo.save(
-      this.msgRepo.create({
-        conversationId,
-        authorId: userId,
-        body: body ?? '',
-        attachmentUrl: attachmentUrl ?? null,
-        mimeType: mimeType ?? null,
-      }),
-    );
-
-    await this.tokenRepo.save(
-      this.tokenRepo.create({ clientToken, messageId: msg.id }),
-    );
-
-    // Update conversation last message fields
-    await this.convRepo.update(conversationId, {
-      lastMessageId: msg.id,
-      lastMessageCreatedAt: msg.createdAt,
-    });
-
-    // Bump unread for other participants
-    await this.partRepo
-      .createQueryBuilder()
-      .update()
-      .set({ unreadCount: () => `"unreadCount" + 1` })
-      .where(`"conversationId" = :conversationId`, { conversationId })
-      .andWhere(`"userId" <> :authorId`, { authorId: userId })
-      .execute();
+    // Message, token and unread state commit together. A token collision rolls back
+    // the attempted message instead of leaving an orphan row.
+    let msg: Message;
+    try {
+      msg = await this.msgRepo.manager.transaction(async (manager) => {
+        const created = await manager.getRepository(Message).save(
+          manager.getRepository(Message).create({
+            conversationId, authorId: userId, body: body ?? '',
+            attachmentUrl: attachmentUrl ?? null, mimeType: mimeType ?? null,
+          }),
+        );
+        await manager.getRepository(MessageClientToken).save(
+          manager.getRepository(MessageClientToken).create({ clientToken, messageId: created.id }),
+        );
+        await manager.getRepository(Conversation).update(conversationId, {
+          lastMessageId: created.id, lastMessageCreatedAt: created.createdAt,
+        });
+        await manager.getRepository(ConversationParticipant).createQueryBuilder()
+          .update().set({ unreadCount: () => '"unreadCount" + 1' })
+          .where('"conversationId" = :conversationId', { conversationId })
+          .andWhere('"userId" <> :authorId', { authorId: userId }).execute();
+        return created;
+      });
+    } catch (error) {
+      const raced = await this.tokenRepo.findOne({ where: { clientToken } });
+      if (!raced) throw error;
+      const existing = await this.msgRepo.findOne({ where: { id: raced.messageId }, relations: ['author'] });
+      if (existing?.authorId === userId && existing.conversationId === conversationId) {
+        return this.serializeMessage(existing);
+      }
+      throw new ConflictException('Client token belongs to another message');
+    }
 
     // Reload author to serialize
     const withAuthor = await this.msgRepo.findOne({

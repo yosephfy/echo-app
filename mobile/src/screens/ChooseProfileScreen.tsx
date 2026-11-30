@@ -37,12 +37,6 @@ export default function ChooseProfileScreen() {
           submitting={false}
           onSubmit={() => refreshProfile({ handle: true })}
         />
-        <AuthForm
-          fields={[]}
-          submitLabel="New Avatar"
-          submitting={false}
-          onSubmit={() => refreshProfile({ avatar: true })}
-        />
       </View>
       <AuthForm
         fields={[]}

@@ -1,23 +1,16 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { ModerationModule } from 'src/moderation/moderation.module';
 import { ReportsService } from './reports.service';
-import {
-  AdminReportsController,
-  ReportsController,
-} from './reports.controller';
+import { ReportsController } from './reports.controller';
 import { Report } from './report.entity';
-import { SecretsService } from 'src/secrets/secrets.service';
-import { SecretsModule } from 'src/secrets/secrets.module';
+import { Secret } from 'src/secrets/secret.entity';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Report]),
-    ModerationModule,
-    SecretsModule,
+    TypeOrmModule.forFeature([Report, Secret]),
   ],
   providers: [ReportsService],
-  controllers: [ReportsController, AdminReportsController],
+  controllers: [ReportsController],
   exports: [ReportsService],
 })
 export class ReportsModule {}

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   View,
   Image,
@@ -11,6 +11,7 @@ import {
   Platform,
 } from "react-native";
 import { useTheme } from "../theme/ThemeContext";
+import { mediaUrlForKey } from "../utils/storage";
 
 type BadgePosition = "top-left" | "top-right" | "bottom-left" | "bottom-right";
 
@@ -52,6 +53,11 @@ export default function Avatar({
 }) {
   const { colors } = useTheme();
   const [error, setError] = useState(false);
+  // Existing accounts may still have the former placeholder URL stored.
+  const imageUrl = url && !/^https?:\/\/(?:www\.)?placehold\.co\//i.test(url)
+    ? mediaUrlForKey(url)
+    : null;
+  useEffect(() => setError(false), [imageUrl]);
 
   const initials = useMemo(() => {
     const h = (handle || "").replace(/^@/, "");
@@ -87,9 +93,9 @@ export default function Avatar({
         >
           <ActivityIndicator size="small" color={colors.muted} />
         </View>
-      ) : url && !error ? (
+      ) : imageUrl && !error ? (
         <Image
-          source={{ uri: url }}
+          source={{ uri: imageUrl }}
           style={{
             width: size,
             height: size,

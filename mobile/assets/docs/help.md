@@ -12,7 +12,7 @@ At the moment, we do not support password recovery. Please create a new account 
 
 ## 🚫 Why can't I post a secret right now?
 
-You can only post **one secret per day**. A 24-hour cooldown is enforced after each post. The timer resets at midnight.
+You can post again 24 hours after your previous secret.
 
 ---
 
@@ -24,25 +24,19 @@ Each secret can be tagged with a mood (e.g. sad, relieved, angry). This helps ot
 
 ## 🛑 What happens when I hit “Panic Delete”?
 
-Panic Delete instantly deletes your post from public view and marks it for removal—no one will be able to engage with it after that.
+Panic Delete hides your post from public view and redacts its text. It does not reset your 24-hour posting cooldown.
 
 ---
 
 ## 📩 I reported a secret—what now?
 
-When you report a secret, our moderation system reviews the post and removes it if it violates community guidelines.
+Reports are stored for a future review dashboard. Posts appear immediately; reporting currently does not hide or remove them.
 
 ---
 
-## 🔔 Why am I getting push notifications?
+## 🔔 Why am I getting reminders?
 
-You’ll receive optional alerts for:
-
-- Cooldown completions
-- Secret review status
-- Weekly stats (if enabled in settings)
-
-You can disable these in your preferences.
+If you allow notifications, this device can remind you shortly before your posting cooldown ends and when it is complete. These reminders are scheduled on your device and can be disabled in your device settings.
 
 ---
 

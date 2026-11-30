@@ -15,10 +15,11 @@ import {
   Image,
   ActivityIndicator,
   StyleSheet,
+  Alert,
 } from "react-native";
 import { useMessages } from "../../hooks/chats/useMessages";
 import { useAuthStore } from "../../store/authStore";
-import { uploadFile, StorageKind } from "../../utils/storage";
+import { uploadFile, StorageKind, mediaUrlForKey } from "../../utils/storage";
 import { useIsFocused } from "@react-navigation/native";
 import ChatInputComponent from "../../components/ChatInputComponent";
 import { useTheme } from "../../theme/ThemeContext";
@@ -38,6 +39,7 @@ export default function ChatThreadScreen({ route }: Props) {
     30
   );
   const meId = useAuthStore((s) => s.user?.id);
+  const token = useAuthStore((s) => s.token);
   const isFocused = useIsFocused();
   const { colors } = useTheme();
 
@@ -82,17 +84,17 @@ export default function ChatThreadScreen({ route }: Props) {
             { localUri: a.uri },
             {
               kind: StorageKind.CHAT_IMAGE,
-              ids: { userId: meId },
+              ids: { conversationId },
               transform: { quality: 0.65, maxWidth: 1920, maxHeight: 1920 },
-              contentType: a.mimeType,
-              fileName: a.name,
             }
           );
-          await send("", url, a.mimeType);
-        } catch {}
+          await send("", url, "image/jpeg");
+        } catch (error: any) {
+          Alert.alert("Image not sent", error?.message ?? "Please try again.");
+        }
       }
     },
-    [meId, send, sending]
+    [conversationId, send, sending]
   );
 
   const onEndReached = useCallback(async () => {
@@ -125,7 +127,10 @@ export default function ChatThreadScreen({ route }: Props) {
           >
             {!!item.attachmentUrl && (
               <Image
-                source={{ uri: item.attachmentUrl }}
+                source={{
+                  uri: mediaUrlForKey(item.attachmentUrl),
+                  headers: token ? { Authorization: `Bearer ${token}` } : {},
+                }}
                 style={styles.image}
                 resizeMode="cover"
               />
@@ -149,7 +154,7 @@ export default function ChatThreadScreen({ route }: Props) {
         </View>
       );
     },
-    [meId]
+    [meId, token]
   );
 
   const invertedData = useMemo(() => [...items].reverse(), [items]);

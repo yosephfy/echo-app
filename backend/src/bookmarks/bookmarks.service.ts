@@ -3,6 +3,8 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Bookmark } from './bookmark.entity';
+import { assertPublishedSecret } from '../secrets/published-secret';
+import { SecretStatus } from '../secrets/secret.entity';
 
 @Injectable()
 export class BookmarksService {
@@ -10,6 +12,7 @@ export class BookmarksService {
 
   /** Toggle bookmark for a user/secret */
   async toggle(userId: string, secretId: string) {
+    await assertPublishedSecret(this.repo.manager, secretId);
     const existing = await this.repo.findOne({ where: { userId, secretId } });
     if (existing) {
       await this.repo.remove(existing);
@@ -23,11 +26,15 @@ export class BookmarksService {
 
   /** List bookmarks for a user */
   async listForUser(userId: string) {
-    return this.repo.find({ where: { userId }, order: { createdAt: 'DESC' } });
+    return this.repo.find({
+      where: { userId, secret: { status: SecretStatus.PUBLISHED } },
+      order: { createdAt: 'DESC' },
+    });
   }
 
   /** Count bookmarks for a given secret */
   async countForSecret(secretId: string): Promise<number> {
+    await assertPublishedSecret(this.repo.manager, secretId);
     return this.repo.count({ where: { secretId } });
   }
 
@@ -37,6 +44,7 @@ export class BookmarksService {
   }
 
   async isBookmarked(userId: string, secretId: string) {
+    await assertPublishedSecret(this.repo.manager, secretId);
     const existing = await this.repo.findOne({ where: { userId, secretId } });
     return !!existing;
   }
