@@ -33,7 +33,7 @@ Run Echo during development on a small, understandable stack: one NestJS backend
 
 ### 1. Establish contracts and review the existing changes
 
-- [ ] Recheck the Git diff, dependency lockfile, Railway service settings/variable **names**, and the current app behavior. Review the already changed moderation, Redis, notification, avatar, EAS, admin guard, and docs files before extending them; split or revert any unsafe partial change. In particular, remove or disable the unneeded admin report route/UI while keeping report submission and storage.
+- [x] Recheck the Git diff, dependency lockfile, Railway service settings/variable **names**, and the current app behavior. Review the already changed moderation, Redis, notification, avatar, EAS, admin guard, and docs files before extending them; split or revert any unsafe partial change. In particular, remove or disable the unneeded admin report route/UI while keeping report submission and storage.
 - [x] Write one normative business-rules document covering immediate publication, the 24-hour cooldown (including removed posts), the UTC or chosen streak day boundary, post visibility and engagement, report storage, chat privacy, media access, account deletion, and notification limits. State plainly that reports do not trigger automatic review or removal yet. Resolve contradictions between code and in-app text.
 - [ ] Define and test API contracts for pagination, allowed post/reply/chat lengths, validation errors, safe response fields, and mobile settings. Enforce limits on the server rather than only in UI controls.
 
@@ -52,7 +52,7 @@ Run Echo during development on a small, understandable stack: one NestJS backend
 
 ### 4. Replace Firebase Storage with a Railway bucket
 
-- [ ] Create one private Railway storage bucket in the app's region. Configure bucket name, endpoint, region, access key, and secret key as backend-only Railway variable references. Keep credentials out of the mobile bundle and logs; verify a small test object can be uploaded and read.
+- [x] Create one private Railway storage bucket in the app's region. Configure bucket name, endpoint, region, access key, and secret key as backend-only Railway variable references. Keep credentials out of the mobile bundle and logs; verify a small test object can be uploaded and read.
 - [ ] Add a minimal backend storage service with server-generated object keys and short-lived direct-upload grants. Validate authenticated ownership, media kind, MIME type, and size; confirm the object exists before accepting its key as an avatar or chat attachment. Reject client-supplied arbitrary attachment URLs.
 - [ ] Store object keys in database fields. Serve stable backend media routes that redirect to short-lived bucket URLs; require conversation membership for chat media and define access for avatars. Cover upload, read, replace, delete, expiry, and unauthorized access on a device and in API tests.
 - [ ] Switch the existing mobile avatar and chat image callers to one upload adapter. Remove Firebase custom-token sign-in, Firebase storage utilities/modules, Firebase SDK dependencies, and Firebase variables after both upload flows pass. Old development Firebase URLs/files are intentionally left behind; no copy or backfill is planned.
@@ -68,7 +68,7 @@ Run Echo during development on a small, understandable stack: one NestJS backend
 ### 6. Verify, deploy, and remove unused Railway resources
 
 - [ ] Replace or repair the 13 failing backend stub suites with meaningful tests. Run backend build/full tests, mobile typecheck, clean-install/lockfile checks, and focused API/Postgres/device flows for posting, report persistence, chat privacy, upload, deletion, and reminders. Record any unavoidable device/tooling gap.
-- [ ] Fix Railway backend build/pre-deploy commands so dependency audit findings cannot fail an otherwise valid deployment; use reproducible installs, an appropriate start command, and a health check. Confirm the backend deploys and serves authenticated API requests before removing dependencies.
+- [x] Fix Railway backend build/pre-deploy commands so dependency audit findings cannot fail an otherwise valid deployment; use reproducible installs, an appropriate start command, and a health check. Confirm the backend deploys and serves authenticated API requests before removing dependencies.
 - [ ] Set the minimum backend variables: `DATABASE_URL`, `JWT_SECRET`, a deliberate JWT expiry, and bucket credentials/references. No admin email variable is needed until the dashboard work. Let Railway provide `PORT`. Remove unused OpenAI, Redis, Firebase, duplicate host/port, and client-only Firebase variables from the backend only after the corresponding code is live. Check variable **names**, never print secret values in reports.
 - [ ] Deploy in this order after explicit Railway deployment confirmation: bucket and backend storage/config, backend with the security/business-rule changes, local mobile build, then smoke tests. Once the deployed backend no longer connects to Redis/Firebase and the mobile build needs no Railway Expo server, delete the Redis and mobile services and obsolete variables. Do not delete Postgres or the new bucket.
 - [ ] Perform a final file-by-file architecture/dependency review and update `docs/reference/`, `docs/decisions/`, and `docs/runbooks/` plus the in-app About/Help pages to match shipped behavior. Record the vendor and moderation decisions in a decision record, remove stale duplicate facts from `BACKEND_CHANGES.md`/`LEAN_ARCHITECTURE.md`, and update `docs/README.md` links. Run the docs checker and `git diff --check`; do not commit unless requested.
@@ -86,16 +86,17 @@ Run Echo during development on a small, understandable stack: one NestJS backend
 
 ## Current checkpoint
 
-- The Railway bucket is live and backend S3 variable references and deploy commands are configured. The backend service remains offline on its old failed deployment at this checkpoint. Redis and the Railway mobile service remain live intentionally until cutover checks pass.
+- The backend is online at `https://backend-production-c054.up.railway.app/` on commit `acd1d4c`; its `/` health endpoint returns 200. PostgreSQL and the private Railway bucket are online. The Redis and Railway Expo development services have been removed. The detached Redis volume remains, disconnected from the app.
 - A clean `npm ci`, backend build, 25 backend tests, mobile typecheck, docs checker, and `git diff --check` pass locally. The 13 provider-free stub suites were removed; focused report, chat, and storage boundary tests were added. This is not yet exhaustive API or device coverage.
 - Isolated PostgreSQL API checks confirmed one of two concurrent posts succeeded, the other got a cooldown response, and a report was stored. With a local no-object S3 response stub, account deletion removed the account and its post, and the old JWT returned 401. A real bucket object deletion remains unchecked.
+- Live Railway checks registered three disposable accounts and verified authenticated profile reads, avatar and chat image uploads through the bucket, public avatar reads, member-only chat media reads, report persistence and duplicate rejection, chat membership enforcement, and account deletion. The disposable accounts were deleted afterward.
 - An iOS native build attempt installed CocoaPods but could not proceed because the local Xcode installation lacks `Simulator.app`. Android tooling and device flows remain unchecked.
-- Remaining work includes a real bucket upload/read/deletion check, native app testing, more API/security coverage, a deployable Git source revision, backend deployment, and removal of obsolete Railway variables/services after verification. Only the final native device interactions may require the owner if local tooling remains unavailable; the other steps are still agent work.
+- Remaining work includes native app testing, fuller API/security coverage, real bucket object deletion verification, and removal of obsolete backend variable names. The Railway UI still lists old Firebase, OpenAI, Redis, duplicate host/port, and manually set `PORT` variables. Removing these secret values through the browser requires action-time confirmation because the values cannot be recovered. Automatic approval review rejected deletion of the detached Redis volume because that would irreversibly destroy its data; it remains untouched.
 
 ## Owner decisions and actions
 
 - The owner authorized committing and pushing this overhaul directly to `main` for Railway deployment.
-- If the local Xcode installation remains without `Simulator.app`, install the missing simulator component or provide a device for the final iOS check. The agent can continue backend and Railway checks independently after the source is deployable.
+- Install the missing iOS Simulator component or provide a device for the final iOS check. Android tooling or a device is also needed for native validation.
 
 ## Docs to update
 
