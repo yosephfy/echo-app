@@ -90,13 +90,13 @@ Run Echo during development on a small, understandable stack: one NestJS backend
 - A clean `npm ci`, backend build, 26 backend tests, mobile typecheck, docs checker, and `git diff --check` pass locally. The 13 provider-free stub suites were removed; focused report, chat, and storage boundary tests were added. Bookmarks now paginate in PostgreSQL and filter unpublished posts; S3 account cleanup checks per-object deletion errors. Mobile socket listeners and room joins now follow token changes without duplicate reconnect handlers. This is not yet exhaustive API or device coverage.
 - Isolated PostgreSQL API checks confirmed one of two concurrent posts succeeded, the other got a cooldown response, and a report was stored. With a local no-object S3 response stub, account deletion removed the account and its post, and the old JWT returned 401. A real bucket object deletion remains unchecked.
 - Live Railway checks registered three disposable accounts and verified authenticated profile reads, avatar and chat image uploads through the bucket, public avatar reads, member-only chat media reads, report persistence and duplicate rejection, chat membership enforcement, and account deletion. The disposable accounts were deleted afterward.
-- An iOS native build attempt installed CocoaPods but could not proceed because the local Xcode installation lacks `Simulator.app`. Android's native build is being checked with the installed SDK; no Android device or emulator is available for runtime flows.
+- An iOS native build attempt installed CocoaPods but could not proceed because the local Xcode installation lacks `Simulator.app`. A clean Android Expo prebuild passed the picker path that previously failed, and Gradle compiled that module, but `assembleDebug` stopped during native compilation with `No space left on device`. About 3.1 GiB remained afterward. No Android device or emulator is available for runtime flows.
 - Remaining work includes native app testing, fuller API/security coverage, and real bucket object deletion verification. The owner explicitly approved deleting the obsolete backend variables and Redis volume; both cleanup actions and the resulting Railway deployment are complete. Presigned PUT uploads can leave oversized unreferenced objects because the current grant does not bind the actual byte length; a constrained upload policy or bucket cleanup should be designed before opening uploads to a large audience.
 
 ## Owner decisions and actions
 
 - The owner authorized committing and pushing this overhaul directly to `main` for Railway deployment.
-- Install the missing iOS Simulator component or provide a device for the final iOS check. Android tooling or a device is also needed for native validation.
+- Install the missing iOS Simulator component or provide a device for the final iOS check. Free enough disk space for the Android native build, then run it and use an Android device or emulator for runtime validation. No device is currently available to the agent.
 
 ## Docs to update
 
