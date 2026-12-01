@@ -87,8 +87,7 @@ const ChangeEmailScreen = ({ navigation }: Props) => {
       <View style={styles.content}>
         <Text style={[styles.title, { color: colors.text }]}>Change Email</Text>
         <Text style={[styles.help, { color: colors.muted }]}>
-          Updating your email will change where we notifications, and sign-in
-          links. You may need to verify the new address.
+          Use your new email address the next time you sign in.
         </Text>
 
         <Text style={[styles.label, { color: colors.text }]}>New email</Text>

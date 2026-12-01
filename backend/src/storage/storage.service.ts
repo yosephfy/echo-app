@@ -229,12 +229,15 @@ export class StorageService {
         item.Key ? [{ Key: item.Key }] : [],
       );
       if (objects.length) {
-        await this.client.send(
+        const deleted = await this.client.send(
           new DeleteObjectsCommand({
             Bucket: this.bucket,
             Delete: { Objects: objects },
           }),
         );
+        if (deleted.Errors?.length) {
+          throw new Error('Could not delete all account media');
+        }
       }
       continuationToken = page.NextContinuationToken;
     } while (continuationToken);

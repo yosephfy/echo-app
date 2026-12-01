@@ -25,11 +25,14 @@ export class BookmarksService {
   }
 
   /** List bookmarks for a user */
-  async listForUser(userId: string) {
-    return this.repo.find({
+  async listForUser(userId: string, page: number, limit: number) {
+    const [items, total] = await this.repo.findAndCount({
       where: { userId, secret: { status: SecretStatus.PUBLISHED } },
       order: { createdAt: 'DESC' },
+      skip: (page - 1) * limit,
+      take: limit,
     });
+    return { items, total };
   }
 
   /** Count bookmarks for a given secret */
@@ -40,7 +43,7 @@ export class BookmarksService {
 
   /** Count bookmarks for a user */
   async countForUser(userId: string): Promise<number> {
-    return this.repo.count({ where: { userId } });
+    return this.repo.count({ where: { userId, secret: { status: SecretStatus.PUBLISHED } } });
   }
 
   async isBookmarked(userId: string, secretId: string) {

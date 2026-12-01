@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { useAuthStore } from "../../store/authStore";
 import { getSharedSocket, retainSocket, releaseSocket } from "../sharedSocket";
 
-const roomReconnect = new Map<string, () => void>();
+const roomReconnect = new Map<string, { socket: NonNullable<ReturnType<typeof getSharedSocket>>; reconnect: () => void }>();
 
 export function getChatSocket() {
   return getSharedSocket();
@@ -14,10 +14,10 @@ export default function useChatSocket() {
   useEffect(() => {
     if (!token) return;
     // connect with token in auth
-    retainSocket(token);
+    const socket = retainSocket(token);
 
     return () => {
-      releaseSocket();
+      releaseSocket(socket);
     };
   }, [token]);
 }
@@ -27,23 +27,14 @@ export function joinConversationRoom(conversationId: string) {
   if (!s) return;
   s.emit("conversation:join", { conversationId });
   const previous = roomReconnect.get(conversationId);
-  if (previous) s.off("connect", previous);
+  if (previous) previous.socket.off("connect", previous.reconnect);
   const reconnect = () => s.emit("conversation:join", { conversationId });
-  roomReconnect.set(conversationId, reconnect);
+  roomReconnect.set(conversationId, { socket: s, reconnect });
   s.on("connect", reconnect);
-  // optional: listen once for ack to confirm room join
-  const onJoined = (payload: any) => {
-    if (payload?.conversationId === conversationId) {
-      // console.log('[socket] joined', conversationId);
-      s.off("conversation:joined", onJoined);
-    }
-  };
-  s.on("conversation:joined", onJoined);
 }
 export function leaveConversationRoom(conversationId: string) {
-  const s = getChatSocket();
-  const reconnect = roomReconnect.get(conversationId);
-  if (reconnect) s?.off("connect", reconnect);
+  const room = roomReconnect.get(conversationId);
+  if (room) room.socket.off("connect", room.reconnect);
   roomReconnect.delete(conversationId);
-  s?.emit("conversation:leave", { conversationId });
+  room?.socket.emit("conversation:leave", { conversationId });
 }

@@ -21,7 +21,9 @@ export function retainSocket(token: string): Socket {
   return socket;
 }
 
-export function releaseSocket() {
+export function releaseSocket(retainedSocket: Socket) {
+  // An effect from an old account may clean up after the new account connects.
+  if (socket !== retainedSocket) return;
   users = Math.max(0, users - 1);
   if (!users) {
     socket?.disconnect();

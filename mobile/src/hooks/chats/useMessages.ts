@@ -26,6 +26,7 @@ export function useMessages(conversationId: string, pageSize = 30) {
   useChatSocket();
   const qc = useQueryClient();
   const my = useAuthStore((s) => s.user);
+  const token = useAuthStore((s) => s.token);
   const upsertUsers = useEntities((s) => s.upsertUsers);
 
   const seenIdsRef = useRef<Set<string>>(new Set());
@@ -57,12 +58,12 @@ export function useMessages(conversationId: string, pageSize = 30) {
 
   // Join/leave room
   useEffect(() => {
-    if (!conversationId) return;
+    if (!conversationId || !token) return;
     joinConversationRoom(conversationId);
     return () => leaveConversationRoom(conversationId);
-  }, [conversationId]);
+  }, [conversationId, token]);
 
-  // Robust listener: attach and reattach on connect
+  // Socket.IO keeps event listeners across reconnects.
   useEffect(() => {
     const s = getChatSocket();
     if (!s) return;
@@ -103,14 +104,11 @@ export function useMessages(conversationId: string, pageSize = 30) {
       });
     };
 
-    const attach = () => s.on("message:new", onNew);
-    attach();
-    s.on("connect", attach); // re-attach after reconnect
+    s.on("message:new", onNew);
     return () => {
       s.off("message:new", onNew);
-      s.off("connect", attach);
     };
-  }, [qc, conversationId, pageSize, my?.id]);
+  }, [qc, conversationId, pageSize, my?.id, token]);
 
   // Optimistic send: add pending; server/WS will replace it
   const send = useMutation({

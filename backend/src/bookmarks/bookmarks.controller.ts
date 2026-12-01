@@ -13,6 +13,8 @@ import {
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { BookmarksService } from './bookmarks.service';
 import { SecretsService } from '../secrets/secrets.service';
+import { boundedInteger } from '../common/pagination';
+import { toSecretItemDto } from '../secrets/dtos/secret-item.dto';
 
 @UseGuards(JwtAuthGuard)
 @Controller('bookmarks')
@@ -37,24 +39,19 @@ export class BookmarksController {
     @Query('limit') limit = '20',
   ) {
     const userId = req.user.userId;
-    const pageNum = Math.max(parseInt(page, 10), 1);
-    const limitNum = Math.min(Math.max(parseInt(limit, 10), 1), 100);
-    const bookmarks = await this.svc.listForUser(userId);
-    const total = bookmarks.length; // total bookmarks
-
-    // paginate ids then load in batch
-    const start = (pageNum - 1) * limitNum;
-    const ids = bookmarks.slice(start, start + limitNum).map((b) => b.secretId);
+    const pageNum = boundedInteger(page, 1, 10000);
+    const limitNum = boundedInteger(limit, 20, 100);
+    const { items: bookmarks, total } = await this.svc.listForUser(userId, pageNum, limitNum);
+    const ids = bookmarks.map((b) => b.secretId);
     if (ids.length === 0)
       return { items: [], total, page: pageNum, limit: limitNum };
 
     // Use secrets service to fetch normalized secrets; preserve order
-    const secrets = await (this.secretsSvc as any).getSecretsByIds(ids);
+    const secrets = await this.secretsSvc.getSecretsByIds(ids);
     const order = new Map(ids.map((id, idx) => [id, idx] as const));
     secrets.sort((a, b) => order.get(a.id)! - order.get(b.id)!);
 
-    const { toSecretItemDto } = await import('../secrets/dtos/secret-item.dto');
-    const items = secrets.map((s: any) => toSecretItemDto(s));
+    const items = secrets.map(toSecretItemDto);
     return { items, total, page: pageNum, limit: limitNum };
   }
 

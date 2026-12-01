@@ -1,4 +1,5 @@
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
+import { DeleteObjectsCommand, ListObjectsV2Command } from '@aws-sdk/client-s3';
 import { StorageService } from './storage.service';
 
 describe('StorageService authorization', () => {
@@ -33,5 +34,22 @@ describe('StorageService authorization', () => {
     const key = 'users/00000000-0000-4000-8000-000000000001/avatar/00000000-0000-4000-8000-000000000002.jpg';
     await expect(storage.assertAvatarObject('00000000-0000-4000-8000-000000000003', key))
       .rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('does not complete account media deletion when S3 reports a per-object failure', async () => {
+    const send = jest.fn().mockImplementation((command) => {
+      if (command instanceof ListObjectsV2Command) {
+        return { Contents: [{ Key: 'users/owner/avatar/image.png' }] };
+      }
+      if (command instanceof DeleteObjectsCommand) {
+        return { Errors: [{ Key: 'users/owner/avatar/image.png', Code: 'AccessDenied' }] };
+      }
+      throw new Error('Unexpected S3 command');
+    });
+    (storage as any).client.send = send;
+
+    await expect(storage.deleteUserObjects('owner'))
+      .rejects.toThrow('Could not delete all account media');
+    expect(send).toHaveBeenCalledTimes(2);
   });
 });

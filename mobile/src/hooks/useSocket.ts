@@ -27,7 +27,7 @@ export default function useSocket<T>(
     // 3. Cleanup on unmount
     return () => {
       socket.off(event, listener);
-      releaseSocket();
+      releaseSocket(socket);
     };
   }, [event, token]);
 
