@@ -9,11 +9,31 @@
     "lint": "eslint . --ext .ts,.tsx,.js,.jsx",
     "format": "prettier --write .",
     "build": "npm --workspace=backend run build",
-    "dev:deps": "docker compose up -d postgres",
-    "dev:backend": "npm run dev:deps && npm --workspace=backend run start:dev",
-    "dev:mobile": "npm --workspace=mobile run start",
     "start:prod": "npm --workspace=backend run start:prod",
-    "start": "npm --workspace=backend run start"
+    "start": "npm --workspace=backend run start",
+    "setup": "node scripts/setup.js",
+    "db:local:start": "node scripts/db-local.js start",
+    "db:local:stop": "node scripts/db-local.js stop",
+    "dev": "node scripts/dev.js",
+    "db:migrate": "node scripts/db-migrate.js apply",
+    "db:migrate:new": "node scripts/db-migrate.js new",
+    "db:reset:local": "node scripts/db-reset-local.js",
+    "dev:seed": "node scripts/seed.js",
+    "check": "node scripts/check.js",
+    "test:scripts": "node --test scripts/lib/cli.test.js",
+    "smoke": "node scripts/smoke.js",
+    "mobile:start": "node scripts/mobile.js start",
+    "mobile:web": "node scripts/mobile.js web",
+    "mobile:ios": "node scripts/mobile.js ios",
+    "mobile:android": "node scripts/mobile.js android",
+    "mobile:build:ios": "node scripts/mobile.js build-ios",
+    "mobile:build:android": "node scripts/mobile.js build-android",
+    "admin:user:find": "ts-node --project backend/tsconfig.json backend/src/admin/cmd/user-find.ts",
+    "admin:reports:list": "ts-node --project backend/tsconfig.json backend/src/admin/cmd/reports-list.ts",
+    "admin:post:remove": "ts-node --project backend/tsconfig.json backend/src/admin/cmd/post-remove.ts",
+    "admin:user:suspend": "ts-node --project backend/tsconfig.json backend/src/admin/cmd/user-suspend.ts",
+    "admin:user:unsuspend": "ts-node --project backend/tsconfig.json backend/src/admin/cmd/user-unsuspend.ts",
+    "admin:user:delete": "ts-node --project backend/tsconfig.json backend/src/admin/cmd/user-delete.ts"
   },
   "lint-staged": {
     "*.{js,ts,tsx,jsx,json,md}": [
@@ -30,8 +50,6 @@
     "lint-staged": "^16.1.2",
     "prettier": "^3.5.3"
   },
-  "dependencies": {
-    
-  },
+  "dependencies": {},
   "resolutions": {}
 }

@@ -35,6 +35,7 @@ Thumbs.db
 # dotenv
 .env
 .env.*
+!.env.admin.example
 .env.local
 
 # Docker
@@ -56,3 +57,7 @@ coverage/
 
 # Husky / Git hooks
 .husky/_/
+
+# Local development stack and admin database settings
+.local/
+.env.admin
