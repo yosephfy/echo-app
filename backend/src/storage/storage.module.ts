@@ -1,13 +1,11 @@
-import { Module } from '@nestjs/common';
-import { TypeOrmModule } from '@nestjs/typeorm';
-import { ConversationParticipant } from '../chat/conversation-participant.entity';
+import { Global, Module } from '@nestjs/common';
 import { StorageController } from './storage.controller';
 import { StorageService } from './storage.service';
 
+@Global()
 @Module({
-  imports: [TypeOrmModule.forFeature([ConversationParticipant])],
-  providers: [StorageService],
   controllers: [StorageController],
+  providers: [StorageService],
   exports: [StorageService],
 })
 export class StorageModule {}

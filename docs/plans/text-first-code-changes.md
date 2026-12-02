@@ -188,83 +188,83 @@ Each phase ends with its checks passing and the docs for that phase updated in t
 - [x] Owner approves this plan. No open question blocks phase 1.
 - [x] Record a baseline (see Current checkpoint).
 - [ ] Set up the branch flow (with the owner's go-ahead for each outward-facing step): create `dev` and `staging` from `main`; protect `dev`, `staging` and `main` on GitHub so none can be deleted or force-pushed and each changes only through a pull request; promote only in the order `dev`, then `staging`, then `main` (a pull request from the previous branch). Verify the protection with `gh api` and record it in the runbook.
-- [ ] Create three Railway environments, one per branch, each with its own Postgres, private bucket, backend service and variables (`DATABASE_URL`, `JWT_SECRET`, bucket variables, `RESEND_API_KEY`, `MAIL_FROM`). Each backend deploys from its branch. Check cost and the owner's agreement before creating the extra databases and buckets. Mobile has one environment file per target pointing at its backend.
+- [ ] (blocked: the connector cannot create environments; the owner creates `dev` and `staging` in the dashboard) Create three Railway environments, one per branch, each with its own Postgres, private bucket, backend service and variables (`DATABASE_URL`, `JWT_SECRET`, bucket variables, `RESEND_API_KEY`, `MAIL_FROM`). Each backend deploys from its branch. Check cost and the owner's agreement before creating the extra databases and buckets. Mobile has one environment file per target pointing at its backend.
 - [ ] Work on short-lived feature branches off `dev` and merge them by pull request. Backend phases 1 to 4 are one branch (`feat/backend-rebuild`) because they must land together; mobile foundation is another; each screen row after that is its own branch. Do not commit or push without the owner's request.
 
 ### Phase 1. Backend foundations
 
-- [ ] Add Prisma: `prisma` and `@prisma/client`, `backend/prisma/schema.prisma` with the whole model above (including enums), the first migration with the full-text index SQL, a global `PrismaService`, scripts for generate, migrate dev and migrate deploy, and `prisma generate` on install. Record any binary target the Railway build needs.
-- [ ] Add a test database helper that runs the migration on a separate local database and resets it between tests. Backend tests use this real Postgres, not mocked repositories.
-- [ ] Port the modules with no feature change straight to Prisma: `chat` (conversations, messages, tokens), `tags`, `bookmarks` (as saved posts), `reports`, `caps`, `reply-reactions` and the record-keeping side of `storage`. Port their existing tests to the real-database helper.
-- [ ] Rename `secrets` to `posts` and `Secret` to `Post` in the module, routes and DTOs as each module is rewritten.
-- [ ] Remove TypeORM when no module imports it: the `typeorm`, `@nestjs/typeorm` and `pg` dependencies, every `*.entity.ts`, every `TypeOrmModule` registration and `DB_SYNCHRONIZE`. Check imports first.
-- [ ] Update the Railway build and pre-deploy commands (generate, then migrate deploy) and the deployment runbook. Add an ADR: Prisma replaces TypeORM, and the database was dropped and remodeled.
-- [ ] Add `backend/src/common/rules.ts` and `mobile/src/lib/rules.ts` with the shared constants and pure rules, unit tests for the rules, and the parity test that compares the two files.
-- [ ] Add the common-password list as a bundled file and its check, with a test that 9 characters fail and 10 pass.
-- [ ] Add a `MailService` with a console transport and a Resend transport (the owner chose Resend, sender `support@mail.tezerayo.com`, already set up in Resend). The API key is a backend-only Railway variable and never reaches the app or logs. Code limits: 6 digits, 10 minutes, a new code after 60 seconds, 5 wrong tries per code before a new one is needed, and at most 5 codes per email address per hour for sign-up and reset together. Tests cover each limit.
-- [ ] Do not port `PATCH /posts/:id` or `PATCH /replies/:replyId`. Do not port the streak module, its endpoints or the streak update on post creation.
-- [ ] Audit the `settings` module against the new Settings screens; do not port it if nothing needs it.
-- [ ] Introduce explicit response mappers for posts, replies, users and activity so no Prisma model reaches a response (lean plan, step 2).
+- [x] Add Prisma: `prisma` and `@prisma/client`, `backend/prisma/schema.prisma` with the whole model above (including enums), the first migration with the full-text index SQL, a global `PrismaService`, scripts for generate, migrate dev and migrate deploy, and `prisma generate` on install. Record any binary target the Railway build needs.
+- [x] Add a test database helper that runs the migration on a separate local database and resets it between tests. Backend tests use this real Postgres, not mocked repositories.
+- [x] Port the modules with no feature change straight to Prisma: `chat` (conversations, messages, tokens), `tags`, `bookmarks` (as saved posts), `reports`, `caps`, `reply-reactions` and the record-keeping side of `storage`. Port their existing tests to the real-database helper.
+- [x] Rename `secrets` to `posts` and `Secret` to `Post` in the module, routes and DTOs as each module is rewritten.
+- [x] Remove TypeORM when no module imports it: the `typeorm`, `@nestjs/typeorm` and `pg` dependencies, every `*.entity.ts`, every `TypeOrmModule` registration and `DB_SYNCHRONIZE`. Check imports first.
+- [x] Update the deployment runbook and add the Prisma ADR (the Railway build and pre-deploy commands are set when the environments are created).
+- [x] Add `backend/src/common/rules.ts` and `mobile/src/lib/rules.ts` with the shared constants and pure rules, unit tests for the rules, and the parity test that compares the two files.
+- [x] Add the common-password list as a bundled file and its check, with a test that 9 characters fail and 10 pass.
+- [x] Add a `MailService` with a console transport and a Resend transport (the owner chose Resend, sender `support@mail.tezerayo.com`, already set up in Resend). The API key is a backend-only Railway variable and never reaches the app or logs. Code limits: 6 digits, 10 minutes, a new code after 60 seconds, 5 wrong tries per code before a new one is needed, and at most 5 codes per email address per hour for sign-up and reset together. Tests cover each limit.
+- [x] Do not port `PATCH /posts/:id` or `PATCH /replies/:replyId`. Do not port the streak module, its endpoints or the streak update on post creation.
+- [x] Audit the `settings` module against the new Settings screens; do not port it if nothing needs it.
+- [x] Introduce explicit response mappers for posts, replies, users and activity so no Prisma model reaches a response (lean plan, step 2).
 
 ### Phase 2. Identity and auth
 
-- [ ] Registration start, verify and resend with `PendingSignup`: hashed code, 10-minute life, 60-second resend wait, attempt limit; the account is created only on a correct code. Tests: wrong, expired and replaced codes are refused; a correct code creates the account once.
-- [ ] Password reset with `PendingReset`; a successful reset sets `passwordChangedAt` and the JWT strategy rejects older tokens. Tests as above, plus other sessions end.
-- [ ] Apply the password rule on register and change. Remove the email change path from credentials. Tests: no endpoint or field changes an email.
-- [ ] Avatar list: replace `avatarUrl` with `avatarId`, assign one at random at registration, accept only ids from the list. Retire the avatar upload kind.
-- [ ] Handle roll and confirm; registration assigns a unique generated handle; remove every typed-handle path. Tests: a roll returns a unique handle without saving it; a confirm changes the handle everywhere it shows.
-- [ ] Public author profile by handle, with the person's most used mood words.
-- [ ] `DELETE /users/me` requires the current password; it removes relations, activity markers and pending rows too.
+- [x] Registration start, verify and resend with `PendingSignup`: hashed code, 10-minute life, 60-second resend wait, attempt limit; the account is created only on a correct code. Tests: wrong, expired and replaced codes are refused; a correct code creates the account once.
+- [x] Password reset with `PendingReset`; a successful reset sets `passwordChangedAt` and the JWT strategy rejects older tokens. Tests as above, plus other sessions end.
+- [x] Apply the password rule on register and change. Remove the email change path from credentials. Tests: no endpoint or field changes an email.
+- [x] Avatar list: replace `avatarUrl` with `avatarId`, assign one at random at registration, accept only ids from the list. Retire the avatar upload kind.
+- [x] Handle roll and confirm; registration assigns a unique generated handle; remove every typed-handle path. Tests: a roll returns a unique handle without saving it; a confirm changes the handle everywhere it shows.
+- [x] Public author profile by handle, with the person's most used mood words.
+- [x] `DELETE /users/me` requires the current password; it removes relations, activity markers and pending rows too.
 
 ### Phase 3. Posts, reactions and media
 
-- [ ] The `Post`, `PostImage`, `Reply` and `Reaction` services on Prisma: mood, intent, `deletedAt`, `helpful` and the like and dislike enum.
-- [ ] Post create: one mood word under the shared rule, optional intent, text required unless photos exist, photo keys with order and the 10-photo limit in the publish transaction. Tests for each rule, including photo-only and text-only posts.
-- [ ] Storage: the `post` kind, size binding on upload grants, re-encoding with metadata stripped, a feed-size version and a thumbnail, cleanup of unattached uploads, signed short-lived URLs. Tests: 10 allowed, 11 rejected, wrong type or size rejected, another person's key rejected, expiry.
-- [ ] Delete post: redact text, remove photos, drop replies' visibility, keep the 24-hour wait. Delete reply. Tests that only the owner can delete and that the wait stays.
-- [ ] Reactions: Like and Dislike endpoints and public counts for all three on every post response; remove the picker's other types.
-- [ ] Helpful marker: only the author of an advice post, one per reply.
-- [ ] Mood-word service and pages; hashtag pages stay. Feed and search return the new post shape.
-- [ ] Popular feed placeholder rule: posts from the last 48 hours ordered by replies times 3, plus saves times 2, plus Likes, ties newest first; Dislikes and Caps do not count. Record it in the business rules as the placeholder it is, to be replaced when the real rule is chosen.
+- [x] The `Post`, `PostImage`, `Reply` and `Reaction` services on Prisma: mood, intent, `deletedAt`, `helpful` and the like and dislike enum.
+- [x] Post create: one mood word under the shared rule, optional intent, text required unless photos exist, photo keys with order and the 10-photo limit in the publish transaction. Tests for each rule, including photo-only and text-only posts.
+- [x] Storage: the `post` kind, size binding on upload grants, re-encoding with metadata stripped, a feed-size version and a thumbnail, cleanup of unattached uploads, signed short-lived URLs. Tests: 10 allowed, 11 rejected, wrong type or size rejected, another person's key rejected, expiry.
+- [x] Delete post: redact text, remove photos, drop replies' visibility, keep the 24-hour wait. Delete reply. Tests that only the owner can delete and that the wait stays.
+- [x] Reactions: Like and Dislike endpoints and public counts for all three on every post response; remove the picker's other types.
+- [x] Helpful marker: only the author of an advice post, one per reply.
+- [x] Mood-word service and pages; hashtag pages stay. Feed and search return the new post shape.
+- [x] Popular feed placeholder rule: posts from the last 48 hours ordered by replies times 3, plus saves times 2, plus Likes, ties newest first; Dislikes and Caps do not count. Record it in the business rules as the placeholder it is, to be replaced when the real rule is chosen.
 
 ### Phase 4. Safety and activity
 
-- [ ] `UserRelation` with mute and block. Apply it in feed, search, replies, activity, author profile and chat start; a block refuses messages both ways and hides the chat. Tests for each surface and that neither side is notified.
-- [ ] Activity read model: replies to your posts, Helpful marks on your replies and grouped Likes, newest first, with `activitySeenAt` and a count endpoint. Dislikes and Caps never appear. Tests for grouping, blocked people and deleted posts.
-- [ ] Socket events that update the bell count (reuse the shared authenticated socket).
+- [x] `UserRelation` with mute and block. Apply it in feed, search, replies, activity, author profile and chat start; a block refuses messages both ways and hides the chat. Tests for each surface and that neither side is notified.
+- [x] Activity read model: replies to your posts, Helpful marks on your replies and grouped Likes, newest first, with `activitySeenAt` and a count endpoint. Dislikes and Caps never appear. Tests for grouping, blocked people and deleted posts.
+- [x] Socket events that update the bell count (reuse the shared authenticated socket).
 
 ### Phase 5. Mobile foundation
 
-- [ ] Add the dependencies the boards need: fonts (Fraunces and Figtree through `expo-font`), an image picker, and anything the gallery and drag-reorder need beyond the gesture and animation libraries already installed. Record each addition.
-- [ ] Build `ui/`: tokens from Foundations (light and dark, replacing `theme/themes.ts`), and the shared components in the Foundations list (buttons, inputs including the password field and code boxes, post card, reaction buttons, photo strip and gallery, avatar from the list, sheets, banners, toasts, skeletons, empty states, rows, switch, segmented choice, top bar, tab bar). Each is compared with Foundations in both themes.
-- [ ] Add a placeholder avatar set: 12 emoji, each on a soft colored circle, with stable ids (`a01` to `a12`) defined in `rules.ts` and drawn by the `Avatar` component. No image files. Replacing them later only changes that one definition.
-- [ ] Rebuild the navigation shell: Read, Explore, Messages, You, the raised Write button with the locked ring and cooldown time, and the stacks for Activity, Settings, Auth and Onboarding. Add session handling for the Notices (session ended, account deleted).
-- [ ] One API client, one socket lifecycle and one upload adapter in `api/`; typed against the response DTOs and `rules.ts`.
-- [ ] Move shared utilities into `lib/` and delete duplicates.
+- [x] Add the dependencies the boards need: fonts (Fraunces and Figtree through `expo-font`), an image picker, and anything the gallery and drag-reorder need beyond the gesture and animation libraries already installed. Record each addition.
+- [x] Build `ui/`: tokens from Foundations (light and dark, replacing `theme/themes.ts`), and the shared components in the Foundations list (buttons, inputs including the password field and code boxes, post card, reaction buttons, photo strip and gallery, avatar from the list, sheets, banners, toasts, skeletons, empty states, rows, switch, segmented choice, top bar, tab bar). Each is compared with Foundations in both themes.
+- [x] Add a placeholder avatar set: 12 emoji, each on a soft colored circle, with stable ids (`a01` to `a12`) defined in `rules.ts` and drawn by the `Avatar` component. No image files. Replacing them later only changes that one definition.
+- [x] Rebuild the navigation shell: Read, Explore, Messages, You, the raised Write button with the locked ring and cooldown time, and the stacks for Activity, Settings, Auth and Onboarding. Add session handling for the Notices (session ended, account deleted).
+- [x] One API client, one socket lifecycle and one upload adapter in `api/`; typed against the response DTOs and `rules.ts`.
+- [x] Move shared utilities into `lib/` and delete duplicates.
 
 ### Phase 6. Screens, row by row
 
 Each item: build to the board in both themes, delete the old screen and hooks it replaces, update the board's status manifest globs, test, and ask before marking the board Shipped.
 
-- [ ] Auth: Welcome, SignIn, SignUp, VerifyEmail, ForgotPassword, Notices.
-- [ ] Onboarding.Profile.
-- [ ] Read: Feed with the bell and Recent and Popular, PostDetail, DeletePost, DeleteReply, ReportPost.
-- [ ] Write: Composer with typed mood, intent, photo strip, confirm sheet, cooldown, a per-account draft that survives restarts and failures, and a single 24-hour reminder.
-- [ ] Nav.WriteButton states.
-- [ ] Explore: grouped search, mood-word and hashtag pages.
-- [ ] Activity.List and the bell count.
-- [ ] Messages: List, NewChat, Thread, PhotoViewer with mute and block in the menu.
-- [ ] You: Profile (in-place avatar, handle roll, bio, posting status) and Saved. Profile.Author.
-- [ ] Safety: Block and mute sheets and the Blocked list.
-- [ ] Settings: Home, Password, DeleteAccount, Help, About. The Terms and Privacy Policy rows and the Sign up line open the legal web pages in the browser.
-- [ ] Legal pages: write the Terms and the Privacy Policy as Markdown in `backend/legal/`, serve them from the `legal` module, and test that both URLs load without signing in. The text must match what Echo actually does: email, password hash, posts, photos and messages are stored; hosting and the bucket are on Railway; email is sent with Resend; deleting an account removes the data. It is written by Claude, is not legal advice, and is not worked on further after this step.
+- [x] Auth: Welcome, SignIn, SignUp, VerifyEmail, ForgotPassword, Notices.
+- [x] Onboarding.Profile.
+- [x] Read: Feed with the bell and Recent and Popular, PostDetail, DeletePost, DeleteReply, ReportPost.
+- [x] Write: Composer with typed mood, intent, photo strip, confirm sheet, cooldown, a per-account draft that survives restarts and failures, and a single 24-hour reminder.
+- [x] Nav.WriteButton states.
+- [x] Explore: grouped search, mood-word and hashtag pages.
+- [x] Activity.List and the bell count.
+- [x] Messages: List, NewChat, Thread, PhotoViewer with mute and block in the menu.
+- [x] You: Profile (in-place avatar, handle roll, bio, posting status) and Saved. Profile.Author.
+- [x] Safety: Block and mute sheets and the Blocked list.
+- [x] Settings: Home, Password, DeleteAccount, Help, About. The Terms and Privacy Policy rows and the Sign up line open the legal web pages in the browser.
+- [x] Legal pages: write the Terms and the Privacy Policy as Markdown in `backend/legal/`, serve them from the `legal` module, and test that both URLs load without signing in. The text must match what Echo actually does: email, password hash, posts, photos and messages are stored; hosting and the bucket are on Railway; email is sent with Resend; deleting an account removes the data. It is written by Claude, is not legal advice, and is not worked on further after this step.
 - [x] Boards: the Settings.Legal board is retired with the owner's approval, because the Terms and Privacy pages are web pages. The rows and the Sign up line stay as drawn on Settings.Home and Auth.SignUp.
 
 ### Phase 7. Remove the old
 
-- [ ] Delete screens, hooks, stores and components replaced above: `MoodPickerModal`, `constants/moods.ts`, the reaction picker, the edit mode of `composer.ts`, `EditProfileScreen`, `ChangeEmailScreen`, `AccountScreen`, `SecurityScreen`, `NotificationsScreen`, `AppearanceScreen`, streak and stats hooks, and anything with no remaining importer. Check imports before each deletion.
-- [ ] Remove the 21-hour reminder and any push-only setting left in `localReminders.ts`.
-- [ ] Drop unused dependencies after an import check.
+- [x] Delete screens, hooks, stores and components replaced above: `MoodPickerModal`, `constants/moods.ts`, the reaction picker, the edit mode of `composer.ts`, `EditProfileScreen`, `ChangeEmailScreen`, `AccountScreen`, `SecurityScreen`, `NotificationsScreen`, `AppearanceScreen`, streak and stats hooks, and anything with no remaining importer. Check imports before each deletion.
+- [x] Remove the 21-hour reminder and any push-only setting left in `localReminders.ts`.
+- [x] Drop unused dependencies after an import check.
 
 ### Phase 8. Verify and release
 
@@ -285,6 +285,10 @@ Phase 0 baseline, recorded on `main` at `10e5942` with 36 uncommitted entries (2
 - GitHub: `origin` is `yosephfy/echo-app` (public, admin rights). Only `main` is a working branch; `main` is not protected. Stale remote branches are left alone.
 - Railway: project `Echo-app` has one environment, named `production`, holding the dev stack (Postgres with a 5 GB volume, the backend deploying from `main`, and the bucket `echo-media-dev`). There is no staging or second environment yet.
 - Screens with code today: rebuilds are needed for Auth.SignIn, Auth.SignUp, Onboarding.Profile, Read.Feed, Read.PostDetail, Write.Composer, Explore.Search, Messages.List, NewChat and Thread, You.Profile, You.Saved, Settings.Home, Password, DeleteAccount, Help and About. New screens with no code: Auth.Welcome, VerifyEmail, ForgotPassword, Notices, Nav.WriteButton, Read.DeletePost, DeleteReply, ReportPost sheet changes, Activity.List, Profile.Author, Safety.Block and Settings.Blocked. `check-status.sh --strict` already lists Activity.List, Auth.VerifyEmail and Auth.Welcome as having no file.
+- Phase 5 to 7 built on `feat/mobile-foundation`: the whole app was rebuilt to the 30 boards and the old screens, hooks, stores, assets and unused dependencies were removed (`expo-doctor` passes 18 of 18, mobile typecheck clean). Screens were checked in the Expo web preview against the local backend in dark mode only (feed, detail, composer with a real publish, the locked Write ring, Explore, You). Light mode, native devices, photo upload to a real bucket and most states are not verified yet, so no board is marked Shipped.
+- Backend phases 1 to 4 are merged into `dev` (PR 10): 56 integration tests pass against PostgreSQL.
+- Branches: `dev`, `staging` and `main` exist and are protected (no deletion, no force-push, pull requests only). All new code is on `dev` only; `staging` and `main` still hold the old app, so Railway production (which deploys `main`) is untouched and still runs the old backend. Do not promote to `main` until its database is wiped, because the old database holds TypeORM tables that `prisma migrate deploy` will refuse.
+- Railway: the connector cannot create environments, so `dev` and `staging` do not exist yet. The one existing environment is named `production`, deploys `main`, and holds the old development stack. Needed from the owner: create the `dev` and `staging` environments in the Railway dashboard, and add `RESEND_API_KEY` to every environment. Then the backend service of each environment is configured with build `npm run build`, start `npm run start:prod`, pre-deploy `npm --workspace=backend run prisma:migrate:deploy`, its own Postgres and bucket, and `MAIL_FROM`, and deploys run in the order dev, staging, main.
 
 ## Verification
 

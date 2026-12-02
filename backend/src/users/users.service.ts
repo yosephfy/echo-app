@@ -1,320 +1,228 @@
 import {
   BadRequestException,
-  Logger,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
+  UnauthorizedException,
 } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
+import { JwtService } from '@nestjs/jwt';
+import { User } from '@prisma/client';
 import * as argon2 from 'argon2';
-import { UpdateCredentialsDto } from 'src/auth/dto/update-credentials.dto';
-import { Cap } from 'src/caps/cap.entity';
-import { Reaction } from 'src/reactions/reaction.entity';
-import { Reply } from 'src/replies/reply.entity';
-import { Repository, In, DataSource } from 'typeorm';
-import { RegisterDto } from '../auth/dto/register.dto';
-import { Bookmark } from '../bookmarks/bookmark.entity';
-import { Secret } from '../secrets/secret.entity';
-import { Streak } from '../streaks/streak.entity'; // if you have a Streak entity
-import { HandleService } from './handle.service';
-import { User } from './user.entity';
-import { UserSort } from './dtos/search-users.dto';
+import { randomInt } from 'node:crypto';
+import { isValidAvatarId, RULES } from '../common/rules';
+import { PASSWORD_MESSAGES, passwordProblem } from '../auth/passwords';
+import { PrismaService } from '../prisma/prisma.service';
 import { StorageService } from '../storage/storage.service';
-import { ConversationParticipant } from '../chat/conversation-participant.entity';
-import { UserBlock } from '../chat/user-block.entity';
-import { UserSetting } from '../settings/user-setting.entity';
-import { UserSettingChange } from '../settings/user-setting-change.entity';
+import { generateHandle, HANDLE_RE } from './handles';
+
+export type UserDto = {
+  id: string;
+  email: string;
+  handle: string;
+  avatarId: string;
+  bio: string | null;
+  createdAt: Date;
+};
 
 @Injectable()
 export class UsersService {
-  private readonly logger = new Logger(UsersService.name);
   constructor(
-    @InjectRepository(User)
-    private usersRepo: Repository<User>,
-    @InjectRepository(Secret)
-    private secretsRepo: Repository<Secret>,
-    @InjectRepository(Bookmark)
-    private bookmarksRepo: Repository<Bookmark>,
-    @InjectRepository(Streak)
-    private streaksRepo: Repository<Streak>,
-    @InjectRepository(Reaction)
-    private reactionsRepo: Repository<Reaction>,
-    @InjectRepository(Cap)
-    private capsRepo: Repository<Cap>,
-    @InjectRepository(Reply)
-    private repliesRepo: Repository<Reply>,
-    private handleSvc: HandleService,
-    private storage: StorageService,
-    private dataSource: DataSource,
+    private readonly prisma: PrismaService,
+    private readonly jwt: JwtService,
+    private readonly storage: StorageService,
   ) {}
 
-  async findByEmail(email: string): Promise<User | null> {
-    return this.usersRepo.findOne({ where: { email } });
-  }
-
-  async findById(id: string): Promise<User> {
-    const user = await this.usersRepo.findOne({ where: { id, active: true } });
-    if (!user) throw new NotFoundException('User not found');
-    return user;
-  }
-
-  async deleteAccount(userId: string): Promise<void> {
-    const user = await this.findById(userId);
-    await this.storage.deleteUserObjects(userId);
-    await this.dataSource.transaction(async (manager) => {
-      await manager.query(
-        'UPDATE conversation_participants SET "lastReadMessageId" = NULL WHERE "lastReadMessageId" IN (SELECT id FROM messages WHERE "authorId" = $1)',
-        [userId],
-      );
-      await manager.getRepository(ConversationParticipant).delete({ userId });
-      await manager.getRepository(UserBlock).createQueryBuilder()
-        .delete().where('"blockerId" = :userId OR "blockedId" = :userId', { userId }).execute();
-      await manager.getRepository(UserSetting).delete({ userId });
-      await manager.getRepository(UserSettingChange).delete({ userId });
-      await manager.getRepository(UserSettingChange).createQueryBuilder()
-        .update().set({ changedBy: null }).where('"changedBy" = :userId', { userId }).execute();
-      await manager.getRepository(UserSetting).createQueryBuilder()
-        .update().set({ updatedBy: null }).where('"updatedBy" = :userId', { userId }).execute();
-      await manager.getRepository(User).remove(user);
-    });
-  }
-
-  async create(email: string, passwordHash: string): Promise<User> {
-    const user = this.usersRepo.create({ email, passwordHash });
-    return this.usersRepo.save(user);
-  }
-
-  async register(dto: RegisterDto): Promise<Omit<User, 'passwordHash'>> {
-    // 1) Check email uniqueness
-    const existing = await this.findByEmail(dto.email);
-    if (existing) {
-      throw new ConflictException('Email already registered');
-    }
-
-    // 2) Generate unique handle
-    let handle: string;
-    let exists: User | null;
-    do {
-      handle = this.handleSvc.generateHandle();
-      exists = await this.usersRepo.findOne({ where: { handle } });
-    } while (exists);
-
-    // The client renders handle initials until a user uploads an avatar.
-    const hash = await argon2.hash(dto.password);
-    const user = this.usersRepo.create({
-      email: dto.email,
-      passwordHash: hash,
-      handle,
-      avatarUrl: null,
-    });
-
-    const saved = await this.usersRepo.save(user);
-    // remove hash before returning
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { passwordHash, ...result } = saved;
-    return result;
-  }
-
-  /** Allow refreshing handle and/or avatar later */
-  async refreshProfile(
-    userId: string,
-    opts: { handle?: boolean; avatar?: boolean },
-  ) {
-    const user = await this.usersRepo.findOne({ where: { id: userId } });
-    if (!user) throw new Error('User not found');
-
-    if (opts.handle) {
-      let newHandle: string;
-      let exists: User | null;
-      do {
-        newHandle = this.handleSvc.generateHandle();
-        exists = await this.usersRepo.findOne({ where: { handle: newHandle } });
-      } while (exists);
-      user.handle = newHandle;
-    }
-    const previousAvatar = opts.avatar ? user.avatarUrl : null;
-    if (opts.avatar) user.avatarUrl = null;
-
-    const saved = await this.usersRepo.save(user);
-    if (opts.avatar) await this.storage.deleteAvatarObject(userId, previousAvatar).catch((error) => this.logger.warn(`Could not delete old avatar: ${error}`));
-    // remove hash before returning
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { passwordHash, ...result } = saved;
-    return result;
-  }
-
-  async updateCredentials(userId: string, dto: UpdateCredentialsDto) {
-    const user = await this.usersRepo.findOne({ where: { id: userId } });
-    if (!user) throw new NotFoundException('User not found');
-
-    if (dto.email && dto.email !== user.email) {
-      const exists = await this.findByEmail(dto.email);
-      if (exists) throw new ConflictException('Email already in use');
-      user.email = dto.email;
-    }
-
-    if (dto.password) {
-      user.passwordHash = await argon2.hash(dto.password);
-    }
-
-    return this.usersRepo.save(user);
-  }
-
-  async updateAvatar(userId: string, dto: { random?: boolean; avatarUrl?: string }) {
-    const user = await this.usersRepo.findOne({ where: { id: userId } });
-    if (!user) throw new NotFoundException('User not found');
-
-    if (!dto.random && !dto.avatarUrl) throw new BadRequestException('Avatar key is required');
-    if (!dto.random && dto.avatarUrl) await this.storage.assertAvatarObject(userId, dto.avatarUrl);
-    const previousAvatar = user.avatarUrl;
-    user.avatarUrl = dto.random ? null : dto.avatarUrl;
-    const saved = await this.usersRepo.save(user);
-    if (previousAvatar !== saved.avatarUrl) await this.storage.deleteAvatarObject(userId, previousAvatar).catch((error) => this.logger.warn(`Could not delete old avatar: ${error}`));
-    return saved;
-  }
-
-  async updateProfile(
-    userId: string,
-    {
-      bio,
-      avatarUrl,
-      handle,
-    }: {
-      bio?: string;
-      avatarUrl?: string | null;
-      handle?: string;
-    },
-  ) {
-    const user = await this.usersRepo.findOne({ where: { id: userId } });
-    if (!user) throw new NotFoundException('User not found');
-    if (handle && handle !== user.handle) {
-      const exists = await this.usersRepo.findOne({ where: { handle } });
-      if (exists) throw new ConflictException('Handle already in use');
-      user.handle = handle;
-    }
-    if (avatarUrl) await this.storage.assertAvatarObject(userId, avatarUrl);
-    const previousAvatar = user.avatarUrl;
-    if (avatarUrl !== undefined) user.avatarUrl = avatarUrl;
-    if (bio !== undefined) user.bio = bio;
-    const saved = await this.usersRepo.save(user);
-    if (previousAvatar !== saved.avatarUrl) await this.storage.deleteAvatarObject(userId, previousAvatar).catch((error) => this.logger.warn(`Could not delete old avatar: ${error}`));
-    return saved;
-  }
-
-  async getStats(userId: string) {
-    // Count posts excluding REMOVED status
-    const postsCount = await this.secretsRepo.count({
-      where: {
-        userId,
-        status: In(['published']),
-      },
-    });
-
-    const bookmarksCount = await this.bookmarksRepo.count({
-      where: { userId },
-    });
-
-    // Reactions given by user
-    const reactionsGiven = await this.reactionsRepo.count({
-      where: { userId },
-    });
-
-    // Reactions received on user's secrets (with status filter)
-    const reactionsReceived = await this.reactionsRepo
-      .createQueryBuilder('reaction')
-      .innerJoin('reaction.secret', 'secret')
-      .where('secret.userId = :userId', { userId })
-      .andWhere('secret.status IN (:...statuses)', {
-        statuses: ['published'],
-      })
-      .getCount();
-
-    // Caps given by user
-    const capsGiven = await this.capsRepo.count({
-      where: { userId },
-    });
-
-    // Caps received on user's secrets (with status filter)
-    const capsReceived = await this.capsRepo
-      .createQueryBuilder('cap')
-      .innerJoin('cap.secret', 'secret')
-      .where('secret.userId = :userId', { userId })
-      .andWhere('secret.status IN (:...statuses)', {
-        statuses: ['published'],
-      })
-      .getCount();
-
-    // Replies received on user's secrets (with status filter)
-    const repliesReceived = await this.secretsRepo
-      .createQueryBuilder('secret')
-      .leftJoin('secret.replies', 'reply')
-      .where('secret.userId = :userId', { userId })
-      .andWhere('secret.status IN (:...statuses)', {
-        statuses: ['published'],
-      })
-      .select('COUNT(reply.id)', 'count')
-      .getRawOne()
-      .then((result) => parseInt(result.count) || 0);
-
-    // Calculate average reactions per post
-    const avgReactionsPerPost =
-      postsCount > 0 ? reactionsReceived / postsCount : 0;
-
-    // Assuming one active streak record per user
-    const streak = await this.streaksRepo.findOne({ where: { userId } });
-
+  toDto(u: User): UserDto {
     return {
-      postsCount,
-      bookmarksCount,
-      currentStreak: streak?.days || 0,
-      reactionsGiven,
-      reactionsReceived,
-      capsGiven,
-      capsReceived,
-      repliesReceived,
-      avgReactionsPerPost: Math.round(avgReactionsPerPost * 100) / 100, // Round to 2 decimal places
+      id: u.id,
+      email: u.email,
+      handle: u.handle,
+      avatarId: u.avatarId,
+      bio: u.bio,
+      createdAt: u.createdAt,
     };
   }
 
-  async searchUsers(opts: {
-    requesterId?: string;
-    query: string;
-    page: number;
-    limit: number;
-    sort: UserSort;
-  }) {
-    const { requesterId, query, page, limit, sort } = opts;
-    const offset = (page - 1) * limit;
+  private randomAvatarId() {
+    return RULES.avatarIds[randomInt(RULES.avatarIds.length)];
+  }
 
-    // Normalize query
-    const q = (query ?? '').trim();
-    const hasQ = q.length > 0;
-
-    // Base QB
-    const qb = this.usersRepo
-      .createQueryBuilder('u')
-      .select(['u.id', 'u.handle', 'u.avatarUrl']);
-
-    // Optional: exclude requester from results
-    if (requesterId) {
-      qb.andWhere('u.id <> :requesterId', { requesterId });
+  /** A generated handle nobody has yet. */
+  async freeHandle(): Promise<string> {
+    for (let i = 0; i < 30; i++) {
+      const handle = generateHandle(i < 20 ? 2 : 3);
+      if (!(await this.prisma.user.findUnique({ where: { handle }, select: { id: true } }))) {
+        return handle;
+      }
     }
+    throw new ConflictException('Could not find a free handle. Try again.');
+  }
 
-    // Basic search (prefix/substring, case-insensitive)
-    if (hasQ) {
-      // Use ILIKE for case-insensitive search on Postgres
-      qb.andWhere('u.handle ILIKE :q', { q: `%${q}%` });
+  async createUser(email: string, passwordHash: string) {
+    for (let attempt = 0; attempt < 5; attempt++) {
+      try {
+        return await this.prisma.user.create({
+          data: {
+            email,
+            passwordHash,
+            handle: await this.freeHandle(),
+            avatarId: this.randomAvatarId(),
+          },
+        });
+      } catch (e: any) {
+        if (e?.code !== 'P2002') throw e;
+        if (await this.prisma.user.findUnique({ where: { email }, select: { id: true } })) {
+          throw new ConflictException('That email already has an account. Sign in instead.');
+        }
+      }
     }
+    throw new ConflictException('Could not create the account. Try again.');
+  }
 
-    // Sorts
-    if (sort === 'handle_asc') qb.orderBy('u.handle', 'ASC');
-    else if (sort === 'handle_desc') qb.orderBy('u.handle', 'DESC');
-    else qb.orderBy('u.handle', 'DESC'); // "recent"
+  async me(userId: string) {
+    const u = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!u) throw new NotFoundException();
+    return this.toDto(u);
+  }
 
-    // Pagination
-    qb.take(limit).skip(offset);
+  async updateBio(userId: string, bio: string) {
+    const u = await this.prisma.user.update({
+      where: { id: userId },
+      data: { bio: bio.trim() || null },
+    });
+    return this.toDto(u);
+  }
 
-    const [items, total] = await qb.getManyAndCount();
-    return { items, total, page, limit };
+  async updateAvatar(userId: string, avatarId: string) {
+    if (!isValidAvatarId(avatarId)) throw new BadRequestException('Choose an avatar from the list.');
+    const u = await this.prisma.user.update({ where: { id: userId }, data: { avatarId } });
+    return this.toDto(u);
+  }
+
+  async rollHandle(userId: string) {
+    const handle = await this.freeHandle();
+    const token = this.jwt.sign({ sub: userId, handle, purpose: 'handle' }, { expiresIn: '10m' });
+    return { handle, token };
+  }
+
+  async confirmHandle(userId: string, token: string) {
+    let payload: { sub?: string; handle?: string; purpose?: string };
+    try {
+      payload = this.jwt.verify(token);
+    } catch {
+      throw new BadRequestException('That handle expired. Roll again.');
+    }
+    if (payload.purpose !== 'handle' || payload.sub !== userId || !payload.handle || !HANDLE_RE.test(payload.handle)) {
+      throw new BadRequestException('That handle expired. Roll again.');
+    }
+    try {
+      const u = await this.prisma.user.update({
+        where: { id: userId },
+        data: { handle: payload.handle },
+      });
+      return this.toDto(u);
+    } catch (e: any) {
+      if (e?.code === 'P2002') throw new ConflictException('That handle was just taken. Roll again.');
+      throw e;
+    }
+  }
+
+  async changePassword(userId: string, currentPassword: string, password: string) {
+    const u = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!u) throw new NotFoundException();
+    if (!(await argon2.verify(u.passwordHash, currentPassword))) {
+      throw new UnauthorizedException({
+        statusCode: 401,
+        code: 'WRONG_PASSWORD',
+        message: "That password isn't right. Check it and try again.",
+      });
+    }
+    const problem = passwordProblem(password, u.email);
+    if (problem) {
+      throw new BadRequestException({ statusCode: 400, code: problem, message: PASSWORD_MESSAGES[problem] });
+    }
+    const updated = await this.prisma.user.update({
+      where: { id: userId },
+      data: { passwordHash: await argon2.hash(password), passwordChangedAt: new Date() },
+    });
+    // The new token keeps this device signed in; every older token stops working.
+    return { access_token: this.jwt.sign({ sub: updated.id, email: updated.email }) };
+  }
+
+  async deleteAccount(userId: string, password: string) {
+    const u = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!u) throw new NotFoundException();
+    if (!(await argon2.verify(u.passwordHash, password))) {
+      throw new UnauthorizedException({
+        statusCode: 401,
+        code: 'WRONG_PASSWORD',
+        message: "That password isn't right. Check it and try again.",
+      });
+    }
+    await this.storage.deleteUserObjects(userId);
+    await this.prisma.user.delete({ where: { id: userId } });
+    return { ok: true };
+  }
+
+  /** People the viewer has blocked or who blocked the viewer. */
+  private async blockedIds(viewerId: string) {
+    const rows = await this.prisma.userRelation.findMany({
+      where: { kind: 'BLOCK', OR: [{ actorId: viewerId }, { targetId: viewerId }] },
+      select: { actorId: true, targetId: true },
+    });
+    return rows.map((r) => (r.actorId === viewerId ? r.targetId : r.actorId));
+  }
+
+  async authorProfile(viewerId: string, handle: string) {
+    const u = await this.prisma.user.findUnique({ where: { handle } });
+    if (!u?.active) throw new NotFoundException('This profile isn’t available');
+    if (u.id !== viewerId && (await this.blockedIds(viewerId)).includes(u.id)) {
+      throw new NotFoundException('This profile isn’t available');
+    }
+    const words = await this.prisma.post.groupBy({
+      by: ['mood'],
+      where: { authorId: u.id, deletedAt: null },
+      _count: { _all: true },
+      orderBy: [{ _count: { mood: 'desc' } }, { mood: 'asc' }],
+      take: 5,
+    });
+    const relation =
+      u.id === viewerId
+        ? null
+        : await this.prisma.userRelation.findUnique({
+            where: { actorId_targetId: { actorId: viewerId, targetId: u.id } },
+            select: { kind: true },
+          });
+    return {
+      id: u.id,
+      handle: u.handle,
+      avatarId: u.avatarId,
+      bio: u.bio,
+      joinedAt: u.createdAt,
+      moodWords: words.map((w) => w.mood),
+      relation: relation?.kind ?? null,
+    };
+  }
+
+  async search(viewerId: string, q: string) {
+    const term = q.trim();
+    if (!term) return [];
+    const blocked = await this.blockedIds(viewerId);
+    const rows = await this.prisma.user.findMany({
+      where: {
+        active: true,
+        id: { notIn: [viewerId, ...blocked] },
+        handle: { startsWith: term, mode: 'insensitive' },
+      },
+      orderBy: { handle: 'asc' },
+      take: 20,
+      select: { id: true, handle: true, avatarId: true, createdAt: true },
+    });
+    return rows.map((r) => ({ id: r.id, handle: r.handle, avatarId: r.avatarId, joinedAt: r.createdAt }));
+  }
+
+  ensureSelfOrThrow(a: string, b: string) {
+    if (a === b) throw new ForbiddenException('You can’t do that to yourself');
   }
 }

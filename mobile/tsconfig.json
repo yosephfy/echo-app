@@ -1,5 +1,10 @@
 {
-  "include": ["src", "declarations.d.ts"],
+  "include": [
+    "src",
+    "App.tsx",
+    "index.ts",
+    "declarations.d.ts"
+  ],
   "extends": "expo/tsconfig.base",
   "compilerOptions": {
     "strict": true

@@ -1,146 +1,124 @@
-// backend/src/replies/replies.service.ts
 import {
+  BadRequestException,
   ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
-import { Reply } from './reply.entity';
-import { RepliesGateway } from './replies.gateway';
-import { assertPublishedSecret } from '../secrets/published-secret';
-
-const DEFAULT_LIMIT = 20;
+import { hiddenAuthorIds } from '../common/visibility';
+import { RULES } from '../common/rules';
+import { PostsService } from '../posts/posts.service';
+import { PrismaService } from '../prisma/prisma.service';
+import { RealtimeService } from '../realtime/realtime.service';
 
 @Injectable()
 export class RepliesService {
   constructor(
-    @InjectRepository(Reply) private repo: Repository<Reply>,
-    private readonly gateway: RepliesGateway,
+    private readonly prisma: PrismaService,
+    private readonly posts: PostsService,
+    private readonly realtime: RealtimeService,
   ) {}
 
-  /** Create a new reply, then broadcast it */
-  async create(userId: string, secretId: string, text: string) {
-    await assertPublishedSecret(this.repo.manager, secretId);
-    // save
-    const reply = this.repo.create({ userId, secretId, text });
-    const saved = await this.repo.save(reply);
-
-    // reload with author relation
-    const full: any = await this.repo.findOne({
-      where: { id: saved.id },
-      relations: ['author'],
+  private async dto(replyIds: string[], viewerId: string, postAuthorId: string) {
+    const rows = await this.prisma.reply.findMany({
+      where: { id: { in: replyIds } },
+      orderBy: { createdAt: 'asc' },
+      include: { author: { select: { id: true, handle: true, avatarId: true } } },
     });
-
-    // prepare a clean DTO
-    const dto = {
-      id: full.id,
-      text: full.text,
-      createdAt: full.createdAt,
-      author: {
-        id: full.author.id,
-        handle: full.author.handle,
-        avatarUrl: full.author.avatarUrl,
-      },
-    };
-
-    // emit real-time
-    this.gateway.notifyNewReply(secretId, dto);
-
-    return dto;
-  }
-
-  /** List replies with pagination */
-  async list(
-    secretId: string,
-    page = 1,
-    limit = DEFAULT_LIMIT,
-  ): Promise<{
-    items: Array<{
-      id: string;
-      secretId: string;
-      text: string;
-      createdAt: Date;
-      author: { id: string; handle: string; avatarUrl?: string | null };
-    }>;
-    total: number;
-    page: number;
-    limit: number;
-  }> {
-    await assertPublishedSecret(this.repo.manager, secretId);
-    const rows = await this.repo.find({
-      where: { secretId },
-      relations: ['author'],
-      order: { createdAt: 'DESC' },
-      skip: (page - 1) * limit,
-      take: limit,
+    const likes = await this.prisma.replyLike.groupBy({
+      by: ['replyId'],
+      where: { replyId: { in: replyIds } },
+      _count: { _all: true },
     });
-
-    /* const items = rows.map((r) => ({
+    const mine = await this.prisma.replyLike.findMany({
+      where: { replyId: { in: replyIds }, userId: viewerId },
+      select: { replyId: true },
+    });
+    return rows.map((r) => ({
       id: r.id,
+      postId: r.postId,
       text: r.text,
+      author: r.author,
       createdAt: r.createdAt,
-      author: {
-        id: r.author.id,
-        handle: r.author.handle,
-        avatarUrl: r.author.avatarUrl,
-      },
-    })); */
-    const items = rows.map((r) => ({
-      id: r.id, secretId, text: r.text, createdAt: r.createdAt,
-      author: { id: r.author.id, handle: r.author.handle, avatarUrl: r.author.avatarUrl },
+      helpful: r.helpfulAt !== null,
+      likes: likes.find((l) => l.replyId === r.id)?._count._all ?? 0,
+      me: { liked: mine.some((m) => m.replyId === r.id), isAuthor: r.authorId === viewerId },
+      canMarkHelpful: viewerId === postAuthorId && r.authorId !== viewerId,
     }));
-    const total = await this.repo.count({ where: { secretId } });
-    return { items, total, page, limit };
   }
 
-  private async findById(replyId: string) {
-    const row = await this.repo.findOne({ where: { id: replyId } });
-    if (!row) throw new NotFoundException('Reply not found');
-    return row;
-  }
-
-  /** Update own reply's text */
-  async update(
-    userId: string,
-    secretId: string,
-    replyId: string,
-    text: string,
-  ) {
-    await assertPublishedSecret(this.repo.manager, secretId);
-    const row = await this.findById(replyId);
-    if (row.userId !== userId)
-      throw new ForbiddenException('Not allowed to modify this reply');
-    if (row.secretId !== secretId)
-      throw new ForbiddenException('Reply does not belong to this secret');
-
-    await this.repo.update({ id: replyId }, { text });
-
-    const full: any = await this.repo.findOne({
-      where: { id: replyId },
-      relations: ['author'],
+  async list(viewerId: string, postId: string) {
+    const post = await this.posts.visibleRow(viewerId, postId);
+    const hidden = await hiddenAuthorIds(this.prisma, viewerId);
+    const ids = await this.prisma.reply.findMany({
+      where: { postId, authorId: { notIn: hidden } },
+      orderBy: { createdAt: 'asc' },
+      select: { id: true },
+      take: 500,
     });
-    return {
-      id: full.id,
-      secretId: full.secretId,
-      text: full.text,
-      createdAt: full.createdAt,
-      author: {
-        id: full.author.id,
-        handle: full.author.handle,
-        avatarUrl: full.author.avatarUrl,
-      },
-    };
+    return { items: await this.dto(ids.map((i) => i.id), viewerId, post.authorId) };
   }
 
-  /** Delete own reply */
-  async remove(userId: string, secretId: string, replyId: string) {
-    await assertPublishedSecret(this.repo.manager, secretId);
-    const row = await this.findById(replyId);
-    if (row.userId !== userId)
-      throw new ForbiddenException('Not allowed to delete this reply');
-    if (row.secretId !== secretId)
-      throw new ForbiddenException('Reply does not belong to this secret');
-    await this.repo.delete({ id: replyId });
+  async create(viewerId: string, postId: string, textRaw: string) {
+    const post = await this.posts.visibleRow(viewerId, postId);
+    const text = textRaw.trim();
+    if (!text) throw new BadRequestException('Write a reply first.');
+    if (text.length > RULES.reply.textMax) {
+      throw new BadRequestException(`Replies can be up to ${RULES.reply.textMax} characters.`);
+    }
+    const reply = await this.prisma.reply.create({ data: { postId, authorId: viewerId, text } });
+    if (post.authorId !== viewerId) this.realtime.toUser(post.authorId, 'activity:new');
+    return (await this.dto([reply.id], viewerId, post.authorId))[0];
+  }
+
+  async remove(viewerId: string, replyId: string) {
+    const reply = await this.prisma.reply.findUnique({ where: { id: replyId } });
+    if (!reply) throw new NotFoundException();
+    if (reply.authorId !== viewerId) throw new ForbiddenException('Only the author can delete a reply');
+    await this.prisma.reply.delete({ where: { id: replyId } });
+    return { ok: true };
+  }
+
+  private async loadForAuthor(viewerId: string, replyId: string) {
+    const reply = await this.prisma.reply.findUnique({
+      where: { id: replyId },
+      include: { post: { select: { authorId: true, intent: true, deletedAt: true } } },
+    });
+    if (!reply || reply.post.deletedAt) throw new NotFoundException();
+    if (reply.post.authorId !== viewerId) throw new ForbiddenException('Only the post’s author can do that');
+    if (reply.post.intent !== 'ADVICE') throw new BadRequestException('Helpful marks are for advice posts.');
+    if (reply.authorId === viewerId) throw new BadRequestException('You can’t mark your own reply.');
+    return reply;
+  }
+
+  async setHelpful(viewerId: string, replyId: string, helpful: boolean) {
+    const reply = await this.loadForAuthor(viewerId, replyId);
+    await this.prisma.reply.update({
+      where: { id: replyId },
+      data: { helpfulAt: helpful ? (reply.helpfulAt ?? new Date()) : null },
+    });
+    if (helpful && !reply.helpfulAt) this.realtime.toUser(reply.authorId, 'activity:new');
+    return { helpful };
+  }
+
+  async setLike(viewerId: string, replyId: string, liked: boolean) {
+    const reply = await this.prisma.reply.findUnique({
+      where: { id: replyId },
+      select: { id: true, postId: true, authorId: true },
+    });
+    if (!reply) throw new NotFoundException();
+    const post = await this.posts.visibleRow(viewerId, reply.postId);
+    if (liked) {
+      await this.prisma.replyLike.upsert({
+        where: { userId_replyId: { userId: viewerId, replyId } },
+        create: { userId: viewerId, replyId },
+        update: {},
+      });
+      if (reply.authorId !== viewerId) this.realtime.toUser(reply.authorId, 'activity:new');
+    } else {
+      await this.prisma.replyLike.deleteMany({ where: { userId: viewerId, replyId } });
+    }
+    const likes = await this.prisma.replyLike.count({ where: { replyId } });
+    void post;
+    return { liked, likes };
   }
 }

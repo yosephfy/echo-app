@@ -1,16 +1,11 @@
 import { Module } from '@nestjs/common';
-import { RepliesService } from './replies.service';
+import { PostsModule } from '../posts/posts.module';
 import { RepliesController } from './replies.controller';
-import { TypeOrmModule } from '@nestjs/typeorm';
-import { Reply } from 'src/replies/reply.entity';
-import { RepliesGateway } from './replies.gateway';
+import { RepliesService } from './replies.service';
 
 @Module({
-  imports: [
-    // ← Register the Reaction entity so Nest can inject its Repository
-    TypeOrmModule.forFeature([Reply]),
-  ],
-  providers: [RepliesService, RepliesGateway],
+  imports: [PostsModule],
   controllers: [RepliesController],
+  providers: [RepliesService],
 })
 export class RepliesModule {}
