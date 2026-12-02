@@ -1,0 +1,131 @@
+import { useQueryClient } from "@tanstack/react-query";
+import type { NativeStackScreenProps } from "@react-navigation/native-stack";
+import React, { useEffect, useMemo, useState } from "react";
+import { FlatList, Image, Pressable, View } from "react-native";
+import { api, ApiError, BASE_URL, getApiToken } from "../../api/client";
+import { useMessages } from "../../api/queries";
+import { getSocket, onSocket } from "../../api/socket";
+import type { MessageItem } from "../../api/types";
+import { pickPhotos, uploadPhoto } from "../../api/upload";
+import type { RootParams } from "../../app/types";
+import { useAuth } from "../../lib/auth";
+import { RULES } from "../../lib/rules";
+import { clockTime } from "../../lib/time";
+import { IconButton } from "../../ui/button";
+import { Banner, EmptyState, Skeleton } from "../../ui/feedback";
+import { Icon } from "../../ui/icons";
+import { Field } from "../../ui/inputs";
+import { Screen, TopBar } from "../../ui/layout";
+import { Text } from "../../ui/text";
+import { useTheme } from "../../ui/theme";
+import { SafetySheets } from "../safety/relations";
+
+type Local = MessageItem & { local?: "sending" | "failed"; token?: string; photoUri?: string };
+
+export default function ChatThread({ navigation, route }: NativeStackScreenProps<RootParams, "ChatThread">) {
+  const { id, peerId, peerHandle } = route.params;
+  const { colors } = useTheme();
+  const qc = useQueryClient();
+  const me = useAuth((s) => s.user)!;
+  const q = useMessages(id);
+  const [pending, setPending] = useState<Local[]>([]);
+  const [text, setText] = useState("");
+  const [menu, setMenu] = useState(false);
+  const [banner, setBanner] = useState<{ text: string; error?: boolean } | null>(null);
+  const server = q.data?.pages.flatMap((p) => p.items) ?? [];
+  const items: Local[] = useMemo(() => [...pending, ...server.filter((m) => !pending.some((p) => p.id === m.id))], [pending, server]);
+
+  useEffect(() => {
+    const s = getSocket();
+    s?.emit("conversation:join", { conversationId: id });
+    const off = onSocket("message:new", (p) => { if (p?.conversationId === id) void qc.invalidateQueries({ queryKey: ["messages", id] }); });
+    return () => { off(); s?.emit("conversation:leave", { conversationId: id }); };
+  }, [id, qc]);
+
+  // Mark the newest message read when the thread is open.
+  useEffect(() => {
+    const last = server[0];
+    if (last && last.authorId !== me.id) {
+      api.patch(`/chats/${id}/read`, { lastReadMessageId: last.id }).then(() => qc.invalidateQueries({ queryKey: ["chats"] })).catch(() => undefined);
+    }
+  }, [server[0]?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function deliver(msg: Local) {
+    try {
+      let attachmentKey: string | undefined;
+      if (msg.photoUri) attachmentKey = (await uploadPhoto(msg.photoUri, "chat", id)).key;
+      await api.post(`/chats/${id}/messages`, { body: msg.body, clientToken: msg.token, attachmentKey });
+      setPending((cur) => cur.filter((p) => p.id !== msg.id));
+      await q.refetch();
+      void qc.invalidateQueries({ queryKey: ["chats"] });
+    } catch (e) {
+      if (e instanceof ApiError && e.code === "BLOCKED") { setBanner({ text: "You can't message this person.", error: true }); setPending((c) => c.filter((p) => p.id !== msg.id)); }
+      else setPending((cur) => cur.map((p) => (p.id === msg.id ? { ...p, local: "failed" } : p)));
+    }
+  }
+
+  function send(body: string, photoUri?: string) {
+    const token = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const msg: Local = { id: `local-${token}`, conversationId: id, authorId: me.id, body, attachmentUrl: null, createdAt: new Date().toISOString(), local: "sending", token, photoUri };
+    setPending((cur) => [msg, ...cur]);
+    void deliver(msg);
+  }
+
+  async function addPhoto() {
+    try {
+      const [p] = await pickPhotos(1);
+      if (p) send("", p.uri);
+    } catch { setBanner({ text: "Echo can't open your photos. You can still send text.", error: false }); }
+  }
+
+  const offline = q.isError && q.error instanceof ApiError && q.error.offline;
+  const authHeaders = { Authorization: `Bearer ${getApiToken()}` };
+
+  return (
+    <Screen>
+      <TopBar onBack={() => navigation.goBack()}
+        left={<IconButton label="Back" onPress={() => navigation.goBack()}><Icon name="back" color={colors.ink} /></IconButton>}
+        title={peerHandle}
+        right={<IconButton label="More" onPress={() => setMenu(true)}><Icon name="more" color={colors.ink} /></IconButton>} />
+      {banner ? <View style={{ paddingHorizontal: 16 }}><Banner text={banner.text} tone={banner.error ? "error" : "info"} /></View> : null}
+      {offline ? <View style={{ paddingHorizontal: 16 }}><Banner text="You're offline. Messages will send when you're back online." /></View> : null}
+      {q.isLoading ? <View style={{ padding: 16, gap: 12 }}><Skeleton height={36} width="60%" /><Skeleton height={36} width="50%" /></View>
+        : q.isError && !items.length ? <EmptyState error title="Couldn't load messages" action="Try again" onAction={() => q.refetch()} />
+        : (
+          <FlatList inverted data={items} keyExtractor={(m) => m.id} contentContainerStyle={{ padding: 16, gap: 6 }}
+            ListEmptyComponent={<View style={{ transform: [{ scaleY: -1 }] }}><EmptyState title="No messages yet" body={`Say hello to ${peerHandle ?? "them"}.`} /></View>}
+            onEndReached={() => q.hasNextPage && q.fetchNextPage()}
+            renderItem={({ item }) => {
+              const mine = item.authorId === me.id;
+              const uri = item.photoUri ?? (item.attachmentUrl ? `${BASE_URL}${item.attachmentUrl}` : null);
+              return (
+                <View style={{ alignItems: mine ? "flex-end" : "flex-start", gap: 2 }}>
+                  <View style={{ maxWidth: "82%", borderRadius: 18, padding: uri && !item.body ? 3 : 12, backgroundColor: mine ? colors.primary : colors.raised, borderWidth: mine ? 0 : 1, borderColor: colors.line, opacity: item.local === "sending" ? 0.6 : 1 }}>
+                    {uri ? (
+                      <Pressable accessibilityRole="imagebutton" accessibilityLabel="Open photo" onPress={() => navigation.navigate("PhotoViewer", { url: uri, title: `${mine ? "You" : peerHandle} · ${clockTime(new Date(item.createdAt))}` })}>
+                        <Image source={{ uri, headers: item.photoUri ? undefined : authHeaders }} style={{ width: 200, height: 200, borderRadius: 15 }} resizeMode="cover" />
+                      </Pressable>
+                    ) : null}
+                    {item.body ? <Text style={{ color: mine ? colors.onPrimary : colors.ink }}>{item.body}</Text> : null}
+                  </View>
+                  <Text variant="small" tone={item.local === "failed" ? "error" : "muted"} onPress={item.local === "failed" ? () => { setPending((c) => c.map((p) => (p.id === item.id ? { ...p, local: "sending" } : p))); void deliver(item); } : undefined}>
+                    {item.local === "failed" ? "Not sent. Tap to try again." : clockTime(new Date(item.createdAt))}
+                  </Text>
+                </View>
+              );
+            }} />
+        )}
+      <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 8, padding: 12, borderTopWidth: 1, borderTopColor: colors.line }}>
+        <IconButton label="Add photo" onPress={addPhoto}><Icon name="photo" color={colors.ink2} /></IconButton>
+        <View style={{ flex: 1 }}><Field value={text} onChangeText={setText} placeholder="Message" maxLength={RULES.message.max} multiline={false} /></View>
+        <Pressable accessibilityRole="button" accessibilityLabel="Send" disabled={!text.trim()} onPress={() => { send(text.trim()); setText(""); }}
+          style={{ width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center", backgroundColor: text.trim() ? colors.primary : colors.sunk }}>
+          <Icon name="send" color={text.trim() ? colors.onPrimary : colors.ink2} />
+        </Pressable>
+      </View>
+      <SafetySheets person={{ id: peerId ?? server.find((m) => m.authorId !== me.id)?.authorId ?? "", handle: peerHandle ?? "this person" }} open={menu} onClose={() => setMenu(false)}
+        onDone={() => navigation.goBack()}
+        extraItems={[{ label: "View profile", onPress: () => peerHandle && navigation.navigate("Author", { handle: peerHandle }) }]} />
+    </Screen>
+  );
+}

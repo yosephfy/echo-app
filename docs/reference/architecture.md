@@ -1,7 +1,23 @@
 # Architecture
 
-The mobile app calls one NestJS HTTP API and connects to its root Socket.IO namespace with a JWT. NestJS owns authorization and business rules. PostgreSQL stores accounts, content, reports, chat, settings, and streaks. A private Railway S3-compatible bucket stores uploaded avatar and chat images; the database stores object keys. The backend issues short upload grants. Public avatar reads redirect to short-lived signed URLs; authenticated chat reads stream through the backend after membership checks.
+The mobile app calls one NestJS HTTP API and connects to its Socket.IO root namespace with a JWT. NestJS owns authorization and the rules in [business rules](./business-rules.md). PostgreSQL stores accounts, posts, replies, reactions, relations, reports and chat through Prisma; the schema is `backend/prisma/schema.prisma` and `prisma migrate` is the only way it changes. A private Railway S3-compatible bucket stores post and chat photos; the database stores object keys.
 
-The local app uses Expo tooling and `expo-notifications` for device reminders. The server does not send remote push notifications or call a moderation provider. Railway runs the backend, PostgreSQL, and the private media bucket. The former Redis and Expo development services and Redis volume have been removed.
+## Backend modules
 
-See [business rules](./business-rules.md) for product behavior and [deployment](../runbooks/deployment.md) for setup.
+`auth` (codes, sessions, reset), `users` (profile, handle roll, avatar, deletion), `posts`, `replies`, `engagement` (reactions, caps, saves), `explore` (search, mood-word and hashtag pages), `reports`, `relations` (mute and block), `activity`, `chat`, `storage` (upload grants, photo processing, cleanup), `mail`, `realtime` (sockets), `legal` and `prisma`. Services return explicit response shapes and never a database model.
+
+## Photos
+
+The app asks for an upload grant, uploads straight to the bucket, then asks the backend to complete it. The backend re-encodes the image with `sharp`, strips its metadata, stores a feed-size and a thumbnail version and deletes the original. Posts reference photos by key; responses carry short-lived signed URLs. Tests use an in-memory object store (`STORAGE_DRIVER=memory`).
+
+## Email
+
+Sign-up and reset codes are sent through Resend from `MAIL_FROM` (`support@mail.tezerayo.com`) when `RESEND_API_KEY` is set. Without a key (development and tests) the code is kept in memory and nothing is sent.
+
+## Environments
+
+Three protected branches map to three Railway environments, promoted in order: `dev`, then `staging`, then `main`. See [deployment](../runbooks/deployment.md).
+
+## Mobile
+
+The app uses Expo and `expo-notifications` for the device reminder. The server sends no remote push notifications and calls no moderation provider.

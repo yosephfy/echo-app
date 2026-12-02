@@ -1,54 +1,45 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
-import { TypeOrmModule } from '@nestjs/typeorm';
-import { AuthModule } from './auth/auth.module';
-import { BookmarksModule } from './bookmarks/bookmarks.module';
-import { CapsModule } from './caps/caps.module';
-import { ReactionsModule } from './reactions/reactions.module';
-import { ReportsModule } from './reports/reports.module';
-import { SecretsModule } from './secrets/secrets.module';
-import { StreaksModule } from './streaks/streaks.module';
-import { UsersModule } from './users/users.module';
-import { RepliesModule } from './replies/replies.module';
-import { ReplyReactionsModule } from './reply-reactions/reply-reactions.module';
-import { SettingsModule } from './settings/settings.module';
-import { StorageModule } from './storage/storage.module';
-import { ChatModule } from './chat/chat.module';
-import { MoodsModule } from './moods/moods.module';
-import { TagsModule } from './tags/tags.module';
+import { ActivityModule } from './activity/activity.module';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
+import { AuthModule } from './auth/auth.module';
+import { TokensModule } from './auth/tokens.module';
+import { ChatModule } from './chat/chat.module';
+import { EngagementModule } from './engagement/engagement.module';
+import { ExploreModule } from './explore/explore.module';
+import { LegalModule } from './legal/legal.module';
+import { MailModule } from './mail/mail.module';
+import { PostsModule } from './posts/posts.module';
+import { PrismaModule } from './prisma/prisma.module';
+import { RealtimeModule } from './realtime/realtime.module';
+import { RelationsModule } from './relations/relations.module';
+import { RepliesModule } from './replies/replies.module';
+import { ReportsModule } from './reports/reports.controller';
+import { StorageModule } from './storage/storage.module';
+import { UsersModule } from './users/users.module';
 
 @Module({
   controllers: [AppController],
   providers: [AppService],
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
-    TypeOrmModule.forRootAsync({
-      useFactory: () => ({
-        type: 'postgres',
-        url: process.env.DATABASE_URL,
-        autoLoadEntities: true,
-        synchronize: process.env.DB_SYNCHRONIZE === 'true',
-      }),
-    }),
+    PrismaModule,
+    TokensModule,
+    MailModule,
+    StorageModule,
+    RealtimeModule,
     UsersModule,
     AuthModule,
-    SecretsModule,
-    ReportsModule,
-    StreaksModule,
-    ReactionsModule,
-    CapsModule,
-    BookmarksModule,
+    PostsModule,
     RepliesModule,
-    ReplyReactionsModule,
-    SettingsModule,
-    StorageModule,
+    EngagementModule,
+    ExploreModule,
+    ReportsModule,
+    RelationsModule,
+    ActivityModule,
     ChatModule,
-    MoodsModule,
-    TagsModule,
-
-    // ... your feature modules (Users, Auth) go here
+    LegalModule,
   ],
 })
 export class AppModule {}
