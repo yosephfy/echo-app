@@ -68,7 +68,7 @@ Refusals:
 
 - A release build with `--env local`: `A release build must not point at localhost...` (exit 3).
 - `--env production`: asks you to type `production`; `--yes` skips the prompt. Wrong text or no terminal: exit 4.
-- iOS without the Xcode Simulator component: `The Xcode Simulator component is missing...` (exit 5).
+- iOS without the Xcode Simulator component: `No iOS simulator runtime is available...` (exit 5).
 - Android without an SDK (`ANDROID_HOME`) or with under 10 GiB free: a message naming which (exit 5).
 
 Example: `npm run mobile:web -- --env dev`.
