@@ -31,7 +31,6 @@ Temporary. Deleted when shipped.
 - [Lean app architecture overhaul](./plans/lean-app-overhaul.md) — In progress.
 - [Text-first social experience](./plans/text-first-social-experience.md) — Draft.
 - [Text-first code changes](./plans/text-first-code-changes.md) — Approved.
-- [Project commands](./plans/project-commands.md) — In progress.
 
 ## In-app documents
 
