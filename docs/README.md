@@ -33,4 +33,4 @@ Temporary. Deleted when shipped.
 
 ## In-app documents
 
-- [In-app About](../mobile/assets/docs/about.md) and [Help](../mobile/assets/docs/help.md) are bundled into the mobile app.
+- The text of the in-app Help and About screens is in [mobile/src/features/settings/content.ts](../mobile/src/features/settings/content.ts). The Terms and Privacy Policy are served by the backend from [backend/src/legal/content](../backend/src/legal/content/terms.md).
