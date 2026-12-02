@@ -71,7 +71,7 @@ Run Echo during development on a small, understandable stack: one NestJS backend
 - [x] Fix Railway backend build/pre-deploy commands so dependency audit findings cannot fail an otherwise valid deployment; use reproducible installs, an appropriate start command, and a health check. Confirm the backend deploys and serves authenticated API requests before removing dependencies.
 - [x] Set the minimum backend variables: `DATABASE_URL`, `JWT_SECRET`, a deliberate JWT expiry, `PORT=3000`, and bucket credentials/references. No admin email variable is needed until the dashboard work. Remove unused OpenAI, Redis, Firebase, duplicate host/port, and client-only Firebase variables from the backend only after the corresponding code is live. Check variable **names**, never print secret values in reports.
 - [ ] Deploy in this order after explicit Railway deployment confirmation: bucket and backend storage/config, backend with the security/business-rule changes, local mobile build, then smoke tests. Once the deployed backend no longer connects to Redis/Firebase and the mobile build needs no Railway Expo server, delete the Redis and mobile services and obsolete variables. Do not delete Postgres or the new bucket.
-- [ ] Perform a final file-by-file architecture/dependency review and update `docs/reference/`, `docs/decisions/`, and `docs/runbooks/` plus the in-app About/Help pages to match shipped behavior. Record the vendor and moderation decisions in a decision record, remove stale duplicate facts from `BACKEND_CHANGES.md`/`LEAN_ARCHITECTURE.md`, and update `docs/README.md` links. Run the docs checker and `git diff --check`; do not commit unless requested.
+- [ ] Perform a final file-by-file architecture/dependency review and update `docs/reference/`, `docs/decisions/`, and `docs/runbooks/` plus the in-app About/Help pages to match shipped behavior. Record the vendor and moderation decisions in a decision record and keep `docs/README.md` links current. Run the docs checker and `git diff --check`; do not commit unless requested.
 
 ## Verification
 
@@ -82,7 +82,7 @@ Run Echo during development on a small, understandable stack: one NestJS backend
 - [ ] API/socket tests prove no secret fields leak, removed content cannot be engaged, and unauthorized chat users cannot join/read a room or media object.
 - [ ] Local iOS/Android checks prove avatar/chat uploads, bucket reads, initials fallback, and scheduled reminders without Expo Push or EAS.
 - [x] Railway shows a healthy backend, Postgres, and private bucket; no Redis/mobile development service or obsolete vendor variables after cutover. Verify service status and variable names without exposing values.
-- [ ] In-app About/Help, business rules, architecture, deployment steps, and actual code agree; `sh .agents/skills/docs-workflow/scripts/docs-check.sh docs` and `git diff --check` pass.
+- [ ] In-app About/Help, business rules, architecture, deployment steps, and actual code agree; `sh .claude/skills/docs-workflow/scripts/docs-check.sh docs` and `git diff --check` pass.
 
 ## Current checkpoint
 
@@ -103,7 +103,7 @@ Run Echo during development on a small, understandable stack: one NestJS backend
 - `reference/`: `docs/reference/business-rules.md` (sole normative business-rules source), `docs/reference/architecture.md`, and API/permissions reference; also update `mobile/assets/docs/about.md` and `help.md`.
 - `decisions/`: one numbered ADR for Postgres-only cooldown, report storage with dashboard deferred, local reminders/builds, and Railway bucket storage; link rather than repeat normative rules.
 - `runbooks/`: `docs/runbooks/deployment.md` with local build, bucket/env setup, verification, and service removal steps.
-- Existing docs: reconcile or replace `LEAN_ARCHITECTURE.md`, `BACKEND_CHANGES.md`, and the Nest template `backend/README.md`; index every retained docs file in `docs/README.md`. No diagrams folder exists.
+- Existing docs: obsolete root and backend pointer documents have been removed; index every retained docs file in `docs/README.md`. No diagrams folder exists.
 - Docs check/generate: run the checker recorded in `docs/RULES.md`; no generator is configured. Do not install a new hook, CI job, or script without separate approval.
 
 ## Open questions
