@@ -1,0 +1,232 @@
+{
+  "version": 1,
+  "boards": {
+    "Activity.List": {
+      "status": "Approved",
+      "files": [
+        "mobile/src/screens/Activity/**"
+      ],
+      "updated": "2026-12-01"
+    },
+    "Auth.ForgotPassword": {
+      "status": "Approved",
+      "files": [
+        "mobile/src/screens/auth/**"
+      ],
+      "updated": "2026-12-01"
+    },
+    "Auth.Notices": {
+      "status": "Approved",
+      "files": [
+        "mobile/src/screens/auth/**"
+      ],
+      "updated": "2026-12-01"
+    },
+    "Auth.SignIn": {
+      "status": "Approved",
+      "files": [
+        "mobile/src/screens/auth/SignInScreen.tsx"
+      ],
+      "updated": "2026-12-01"
+    },
+    "Auth.SignUp": {
+      "status": "Approved",
+      "files": [
+        "mobile/src/screens/auth/SignUpScreen.tsx",
+        "mobile/src/components/AuthForm.tsx"
+      ],
+      "updated": "2026-12-01"
+    },
+    "Auth.VerifyEmail": {
+      "status": "Approved",
+      "files": [
+        "mobile/src/screens/auth/VerifyEmailScreen.tsx"
+      ],
+      "updated": "2026-12-01"
+    },
+    "Auth.Welcome": {
+      "status": "Approved",
+      "files": [
+        "mobile/src/screens/auth/WelcomeScreen.tsx"
+      ],
+      "updated": "2026-12-01"
+    },
+    "Explore.Search": {
+      "status": "Approved",
+      "files": [
+        "mobile/src/screens/DiscoverScreen.tsx"
+      ],
+      "updated": "2026-12-01"
+    },
+    "Messages.List": {
+      "status": "Approved",
+      "files": [
+        "mobile/src/screens/Chat/ChatListScreen.tsx",
+        "mobile/src/components/ChatListItem.tsx"
+      ],
+      "updated": "2026-12-01"
+    },
+    "Messages.NewChat": {
+      "status": "Approved",
+      "files": [
+        "mobile/src/screens/UserPickerScreen.tsx"
+      ],
+      "updated": "2026-12-01"
+    },
+    "Messages.PhotoViewer": {
+      "status": "Approved",
+      "files": [
+        "mobile/src/screens/Chat/ChatThreadScreen.tsx"
+      ],
+      "updated": "2026-12-01"
+    },
+    "Messages.Thread": {
+      "status": "Approved",
+      "files": [
+        "mobile/src/screens/Chat/ChatThreadScreen.tsx",
+        "mobile/src/components/ChatHeader.tsx",
+        "mobile/src/components/ChatInputComponent.tsx",
+        "mobile/src/components/MessageComposer.tsx"
+      ],
+      "updated": "2026-12-01"
+    },
+    "Nav.WriteButton": {
+      "status": "Approved",
+      "files": [
+        "mobile/src/components/ComposeButtonComponent.tsx",
+        "mobile/src/navigation/**"
+      ],
+      "updated": "2026-12-01"
+    },
+    "Onboarding.Profile": {
+      "status": "Approved",
+      "files": [
+        "mobile/src/screens/ChooseProfileScreen.tsx"
+      ],
+      "updated": "2026-12-01"
+    },
+    "Profile.Author": {
+      "status": "Approved",
+      "files": [
+        "mobile/src/screens/ProfileScreen.tsx"
+      ],
+      "updated": "2026-12-01"
+    },
+    "Read.DeletePost": {
+      "status": "Approved",
+      "files": [
+        "mobile/src/screens/SecretDetailScreen.tsx",
+        "mobile/src/components/Secret/SecretItem.tsx"
+      ],
+      "updated": "2026-12-01"
+    },
+    "Read.DeleteReply": {
+      "status": "Approved",
+      "files": [
+        "mobile/src/components/ReplyItem.tsx"
+      ],
+      "updated": "2026-12-01"
+    },
+    "Read.Feed": {
+      "status": "Approved",
+      "files": [
+        "mobile/src/screens/FeedScreen.tsx",
+        "mobile/src/components/Secret/**",
+        "mobile/src/navigation/AppNavigator.tsx"
+      ],
+      "updated": "2026-12-01"
+    },
+    "Read.PostDetail": {
+      "status": "Approved",
+      "files": [
+        "mobile/src/screens/SecretDetailScreen.tsx",
+        "mobile/src/components/ReplyItem.tsx",
+        "mobile/src/components/ReplyInputComponent.tsx",
+        "mobile/src/components/Secret/**"
+      ],
+      "updated": "2026-12-01"
+    },
+    "Read.ReportPost": {
+      "status": "Approved",
+      "files": [
+        "mobile/src/hooks/useReport.tsx",
+        "mobile/src/components/Secret/SecretItem.tsx"
+      ],
+      "updated": "2026-12-01"
+    },
+    "Safety.Block": {
+      "status": "Approved",
+      "files": [
+        "mobile/src/screens/ProfileScreen.tsx",
+        "mobile/src/screens/Chat/ChatThreadScreen.tsx"
+      ],
+      "updated": "2026-12-01"
+    },
+    "Settings.About": {
+      "status": "Approved",
+      "files": [
+        "mobile/src/screens/Settings/AboutScreen.tsx",
+        "mobile/assets/docs/about.md"
+      ],
+      "updated": "2026-12-01"
+    },
+    "Settings.Blocked": {
+      "status": "Approved",
+      "files": [
+        "mobile/src/screens/Settings/**"
+      ],
+      "updated": "2026-12-01"
+    },
+    "Settings.DeleteAccount": {
+      "status": "Approved",
+      "files": [
+        "mobile/src/screens/Settings/DeleteAccountScreen.tsx"
+      ],
+      "updated": "2026-12-01"
+    },
+    "Settings.Help": {
+      "status": "Approved",
+      "files": [
+        "mobile/src/screens/Settings/HelpScreen.tsx"
+      ],
+      "updated": "2026-12-01"
+    },
+    "Settings.Home": {
+      "status": "Approved",
+      "files": [
+        "mobile/src/screens/Settings/SettingsHomeScreen.tsx"
+      ],
+      "updated": "2026-12-01"
+    },
+    "Settings.Password": {
+      "status": "Approved",
+      "files": [
+        "mobile/src/screens/Settings/ChangePasswordScreen.tsx"
+      ],
+      "updated": "2026-12-01"
+    },
+    "Write.Composer": {
+      "status": "Approved",
+      "files": [
+        "mobile/src/components/ComposerModal.tsx",
+        "mobile/src/components/MoodPickerModal.tsx",
+        "mobile/src/store/composer.ts"
+      ],
+      "updated": "2026-12-01"
+    },
+    "You.Profile": {
+      "status": "Approved",
+      "files": [
+        "mobile/src/screens/ProfileScreen.tsx"
+      ],
+      "updated": "2026-12-01"
+    },
+    "You.Saved": {
+      "status": "Approved",
+      "files": [
+        "mobile/src/screens/BookmarksScreen.tsx"
+      ],
+      "updated": "2026-12-01"
+    }
+  }
+}

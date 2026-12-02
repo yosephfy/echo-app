@@ -1,0 +1,12 @@
+/* Board frame only: status strip, status badge, theme rows, state grid, Fold line. Components live in ui.css. */
+body { font: 14px/1.4 system-ui, sans-serif; margin: 24px; }
+.badge { font-size: 12px; padding: 2px 8px; border-radius: 999px; color: #fff; }
+.badge.draft { background: #8e8e93; } .badge.approved { background: #0a84ff; } .badge.shipped { background: #34c759; }
+.board { display: flex; align-items: stretch; }
+.strip { flex: none; width: 120px; margin-right: 24px; } /* no text: color alone, readable from afar */
+.strip.draft { background: #8e8e93; } .strip.approved { background: #0a84ff; } .strip.shipped { background: #34c759; }
+.board-body { flex: 1; min-width: 0; }
+.board h2 { margin: 0 0 4px; } .board .meta { color: #6b6b76; margin-bottom: 12px; }
+.theme-row { display: flex; gap: 24px; align-items: flex-start; margin: 12px 0 32px; overflow-x: auto; }
+.state { flex: none; } .state .label { font-weight: 600; margin-bottom: 6px; }
+.fold { position: relative; } .fold::after { content: "Fold"; position: absolute; left: 0; right: 0; top: 844px; border-top: 2px dashed #d92d20; color: #d92d20; font-size: 11px; }

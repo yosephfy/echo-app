@@ -1,0 +1,13 @@
+# Copy to .github/workflows/ui-boards-status.yml to validate the status manifest on every pull request.
+# Add --no-approved to the command to make it a release gate (fails while any board still owes code).
+name: ui-boards status
+on:
+  pull_request:
+    paths:
+      - "ui-boards/**"
+jobs:
+  status:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sh .claude/skills/ui-boards/scripts/check-status.sh --strict

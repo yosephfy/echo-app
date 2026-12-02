@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "appName": "Echo",
+  "userNoun": "user",
+  "approver": "the user",
+  "backend": "claude-artifact",
+  "artifactUrl": "https://claude.ai/artifact/8YAxsJPXsaPLMrXpX4ViWz",
+  "figmaFileKey": "",
+  "uiPaths": [
+    "mobile/src/components/**",
+    "mobile/src/screens/**",
+    "mobile/src/navigation/**",
+    "mobile/src/theme/**",
+    "mobile/assets/docs/**"
+  ],
+  "uiIgnore": [
+    "**/*.test.*",
+    "**/*.spec.*",
+    "**/*.json",
+    "**/__tests__/**"
+  ],
+  "runbook": "ui-boards/runbook.md",
+  "parityDoc": "ui-boards/parity.md",
+  "behaviorSpec": "docs/reference/business-rules.md",
+  "verification": "Run the app, open every state of the changed screen in each theme, and compare it with its board at the same width (see the parity doc).",
+  "themes": [
+    "light",
+    "dark"
+  ],
+  "states": [
+    "Loading",
+    "Empty",
+    "Default",
+    "Populated variants",
+    "Error",
+    "Offline",
+    "Permission denied"
+  ],
+  "routeSource": {
+    "type": "manual",
+    "rows": [
+      "Auth",
+      "Onboarding",
+      "Nav",
+      "Read",
+      "Write",
+      "Explore",
+      "Activity",
+      "Messages",
+      "You",
+      "Profile",
+      "Safety",
+      "Settings"
+    ]
+  },
+  "statusManifest": "ui-boards/status.json"
+}
