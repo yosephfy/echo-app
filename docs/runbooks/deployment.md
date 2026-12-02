@@ -1,10 +1,25 @@
-# Development deployment
+# Development and deployment
 
-1. Run `npm ci` at the repository root. Set backend variables from `backend/.env.example`; for a fresh local Postgres database only, set `DB_SYNCHRONIZE=true` for first startup, then return it to `false`. Do not reset existing Railway Postgres data.
-2. Run `npm --workspace=backend run build`, `npm --workspace=backend test -- --runInBand`, and `npm --workspace=mobile run typecheck`.
-3. Set `EXPO_PUBLIC_API_URL` to a backend URL reachable from the device. Follow `mobile/.env.example`. Run Expo locally with `npm --workspace=mobile start`; build with the native Android or iOS toolchain.
-4. In Railway, link the backend's `S3_BUCKET`, `S3_ENDPOINT`, `S3_REGION`, `S3_ACCESS_KEY_ID`, and `S3_SECRET_ACCESS_KEY` to private bucket variables. Keep `DATABASE_URL`, `JWT_SECRET`, `JWT_EXPIRES_IN`, and `PORT=3000` in the backend. The service domain targets port 3000, so the app must listen there. Keep `DB_SYNCHRONIZE=false`.
-5. Deploy the verified backend source. Check `/`, authenticated `GET /users/me`, posting and reporting, and avatar/chat image upload and read on a device. A report must leave the post published. Verify a second concurrent post receives a cooldown response.
-6. Keep the backend variable list lean: `DATABASE_URL`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `PORT=3000`, and the five `S3_*` bucket references. The former Redis and Expo development services, Redis volume, and obsolete vendor variables have been removed. Keep Postgres and the bucket.
+## Branches and environments
 
-The [plan](../plans/lean-app-overhaul.md) records unfinished device checks. The backend is deployed; a local native build and device behavior still need verification.
+Three protected branches, never deleted or force-pushed and changed only by pull request: `dev`, `staging`, `main`. Work happens on short-lived feature branches merged into `dev`. Promote in order with pull requests, each after its checks pass: `dev` to `staging`, then `staging` to `main`. Each branch deploys to its own Railway environment (development, staging, production) with its own Postgres, private bucket and backend.
+
+## Local backend
+
+1. Run `npm ci` at the repository root (it also runs `prisma generate`).
+2. Have a PostgreSQL 16 database. Create `echo_dev` and `echo_test`, then set `DATABASE_URL` for `echo_dev` and copy the other variables from `backend/.env.example`. Without `RESEND_API_KEY` no email is sent.
+3. Apply the schema with `npx prisma migrate deploy` in `backend/`. To change the schema, edit `backend/prisma/schema.prisma` and run `npx prisma migrate dev --name <change>`; commit the generated migration.
+4. Run `npm --workspace=backend run start:dev`.
+5. Tests: `npm --workspace=backend test`. They use `TEST_DATABASE_URL` (default `postgresql://echo@127.0.0.1:5433/echo_test`), apply migrations themselves and keep photos in memory.
+
+## Railway (each environment)
+
+1. Set `DATABASE_URL`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `PORT=3000`, the five `S3_*` references to the environment's private bucket, `RESEND_API_KEY` and `MAIL_FROM`. Keep secrets out of the repository and the app.
+2. The build runs `npm ci` and `npm run build`; the pre-deploy command is `npx prisma migrate deploy` run in `backend/`; the start command is `npm run start:prod`.
+3. After a deploy check `/`, a sign-up through the emailed code, authenticated `GET /users/me`, posting twice quickly (the second gets the wait), a photo upload and read, and `/legal/terms`.
+
+## Mobile
+
+Set `EXPO_PUBLIC_API_URL` for the target environment (see `mobile/.env.example`), run Expo with `npm --workspace=mobile start` and build with the native Android or iOS toolchain.
+
+The [lean overhaul plan](../plans/lean-app-overhaul.md) records unfinished device checks.

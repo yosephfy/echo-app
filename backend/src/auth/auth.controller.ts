@@ -1,37 +1,56 @@
-import {
-  Controller,
-  Request,
-  Post,
-  UseGuards,
-  Body,
-  HttpCode,
-  HttpStatus,
-} from '@nestjs/common';
-import { AuthGuard } from '@nestjs/passport';
+import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
 import { AuthService } from './auth.service';
-import { UsersService } from 'src/users/users.service';
-import { RegisterDto } from './dto/register.dto';
-import { toUserDto } from '../users/dtos/user.dto';
+import {
+  EmailDto,
+  LoginDto,
+  RegisterStartDto,
+  ResetPasswordDto,
+  VerifyCodeDto,
+} from './dto';
 
 @Controller('auth')
 export class AuthController {
-  constructor(
-    private usersService: UsersService,
-    private authService: AuthService,
-  ) {}
+  constructor(private readonly auth: AuthService) {}
 
-  @Post('register')
-  @HttpCode(HttpStatus.CREATED)
-  async register(@Body() dto: RegisterDto) {
-    const user = await this.usersService.register(dto);
-    // Optionally auto-login:
-    const token = await this.authService.login(user);
-    return { user: toUserDto(user as any), ...token };
+  @Post('register/start')
+  @HttpCode(HttpStatus.OK)
+  registerStart(@Body() dto: RegisterStartDto) {
+    return this.auth.registerStart(dto.email, dto.password);
   }
 
-  @UseGuards(AuthGuard('local'))
+  @Post('register/resend')
+  @HttpCode(HttpStatus.OK)
+  registerResend(@Body() dto: EmailDto) {
+    return this.auth.registerResend(dto.email);
+  }
+
+  @Post('register/verify')
+  @HttpCode(HttpStatus.CREATED)
+  registerVerify(@Body() dto: VerifyCodeDto) {
+    return this.auth.registerVerify(dto.email, dto.code);
+  }
+
   @Post('login')
-  async login(@Request() req) {
-    return this.authService.login(req.user);
+  @HttpCode(HttpStatus.OK)
+  login(@Body() dto: LoginDto) {
+    return this.auth.login(dto.email, dto.password);
+  }
+
+  @Post('password/forgot')
+  @HttpCode(HttpStatus.OK)
+  forgot(@Body() dto: EmailDto) {
+    return this.auth.passwordForgot(dto.email);
+  }
+
+  @Post('password/verify')
+  @HttpCode(HttpStatus.OK)
+  verify(@Body() dto: VerifyCodeDto) {
+    return this.auth.passwordVerify(dto.email, dto.code);
+  }
+
+  @Post('password/reset')
+  @HttpCode(HttpStatus.OK)
+  reset(@Body() dto: ResetPasswordDto) {
+    return this.auth.passwordReset(dto.resetToken, dto.password);
   }
 }

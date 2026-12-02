@@ -1,0 +1,294 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Intent {
+  JUST_SHARING
+  ADVICE
+  VENT
+}
+
+enum ReactionType {
+  LIKE
+  DISLIKE
+}
+
+enum RelationKind {
+  MUTE
+  BLOCK
+}
+
+enum MediaKind {
+  POST
+  CHAT
+}
+
+enum CodePurpose {
+  SIGNUP
+  RESET
+}
+
+model User {
+  id                String   @id @default(uuid()) @db.Uuid
+  email             String   @unique
+  passwordHash      String
+  handle            String   @unique
+  avatarId          String
+  bio               String?  @db.VarChar(300)
+  active            Boolean  @default(true)
+  passwordChangedAt DateTime @default(now())
+  activitySeenAt    DateTime @default(now())
+  createdAt         DateTime @default(now())
+
+  posts        Post[]
+  replies      Reply[]
+  reactions    Reaction[]
+  replyLikes   ReplyLike[]
+  caps         Cap[]
+  saved        SavedPost[]
+  reports      Report[]
+  relationsOut UserRelation[]   @relation("RelationActor")
+  relationsIn  UserRelation[]   @relation("RelationTarget")
+  participants ConversationParticipant[]
+  messages     Message[]
+  uploads      Upload[]
+}
+
+model EmailCode {
+  id           String      @id @default(uuid()) @db.Uuid
+  email        String
+  purpose      CodePurpose
+  codeHash     String
+  passwordHash String?
+  expiresAt    DateTime
+  attempts     Int         @default(0)
+  lastSentAt   DateTime    @default(now())
+  windowStart  DateTime    @default(now())
+  windowCount  Int         @default(1)
+
+  @@unique([email, purpose])
+}
+
+model Post {
+  id        String    @id @default(uuid()) @db.Uuid
+  authorId  String    @db.Uuid
+  text      String    @default("")
+  mood      String    @db.VarChar(20)
+  intent    Intent?
+  deletedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  author    User           @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  images    PostImage[]
+  hashtags  PostHashtag[]
+  replies   Reply[]
+  reactions Reaction[]
+  caps      Cap[]
+  saved     SavedPost[]
+  reports   Report[]
+
+  @@index([createdAt])
+  @@index([authorId, createdAt])
+  @@index([mood, createdAt])
+}
+
+model PostImage {
+  id          String  @id @default(uuid()) @db.Uuid
+  postId      String  @db.Uuid
+  key         String  @unique
+  position    Int
+  width       Int
+  height      Int
+  placeholder String?
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, position])
+}
+
+model Hashtag {
+  id    String        @id @default(uuid()) @db.Uuid
+  slug  String        @unique
+  posts PostHashtag[]
+}
+
+model PostHashtag {
+  postId    String @db.Uuid
+  hashtagId String @db.Uuid
+
+  post    Post    @relation(fields: [postId], references: [id], onDelete: Cascade)
+  hashtag Hashtag @relation(fields: [hashtagId], references: [id], onDelete: Cascade)
+
+  @@id([postId, hashtagId])
+  @@index([hashtagId])
+}
+
+model Reply {
+  id         String    @id @default(uuid()) @db.Uuid
+  postId     String    @db.Uuid
+  authorId   String    @db.Uuid
+  text       String
+  helpfulAt  DateTime?
+  createdAt  DateTime  @default(now())
+
+  post   Post        @relation(fields: [postId], references: [id], onDelete: Cascade)
+  author User        @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  likes  ReplyLike[]
+
+  @@index([postId, createdAt])
+  @@index([authorId, createdAt])
+}
+
+model Reaction {
+  id        String       @id @default(uuid()) @db.Uuid
+  userId    String       @db.Uuid
+  postId    String       @db.Uuid
+  type      ReactionType
+  createdAt DateTime     @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, postId])
+  @@index([postId, type])
+}
+
+model ReplyLike {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  replyId   String   @db.Uuid
+  createdAt DateTime @default(now())
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reply Reply @relation(fields: [replyId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, replyId])
+  @@index([replyId])
+}
+
+model Cap {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  postId    String   @db.Uuid
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, postId])
+  @@index([postId])
+}
+
+model SavedPost {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  postId    String   @db.Uuid
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, postId])
+  @@index([postId])
+}
+
+model Report {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  postId    String   @db.Uuid
+  reason    String?  @db.VarChar(500)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, postId])
+}
+
+model UserRelation {
+  id        String       @id @default(uuid()) @db.Uuid
+  actorId   String       @db.Uuid
+  targetId  String       @db.Uuid
+  kind      RelationKind
+  createdAt DateTime     @default(now())
+
+  actor  User @relation("RelationActor", fields: [actorId], references: [id], onDelete: Cascade)
+  target User @relation("RelationTarget", fields: [targetId], references: [id], onDelete: Cascade)
+
+  @@unique([actorId, targetId])
+  @@index([targetId])
+}
+
+model Conversation {
+  id        String   @id @default(uuid()) @db.Uuid
+  pairKey   String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now())
+
+  participants ConversationParticipant[]
+  messages     Message[]
+}
+
+model ConversationParticipant {
+  conversationId String    @db.Uuid
+  userId         String    @db.Uuid
+  lastReadAt     DateTime?
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([conversationId, userId])
+  @@index([userId])
+}
+
+model Message {
+  id             String   @id @default(uuid()) @db.Uuid
+  conversationId String   @db.Uuid
+  authorId       String   @db.Uuid
+  body           String   @default("")
+  attachmentKey  String?
+  createdAt      DateTime @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  author       User         @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  tokens       MessageClientToken[]
+
+  @@index([conversationId, createdAt])
+}
+
+model MessageClientToken {
+  id             String @id @default(uuid()) @db.Uuid
+  authorId       String @db.Uuid
+  conversationId String @db.Uuid
+  token          String
+  messageId      String @db.Uuid
+
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@unique([authorId, conversationId, token])
+}
+
+model Upload {
+  id        String    @id @default(uuid()) @db.Uuid
+  ownerId   String    @db.Uuid
+  key       String    @unique
+  kind      MediaKind
+  sizeBytes Int
+  width     Int?
+  height    Int?
+  placeholder String?
+  ready     Boolean   @default(false)
+  attached  Boolean   @default(false)
+  expiresAt DateTime
+  createdAt DateTime  @default(now())
+
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@index([ownerId])
+  @@index([attached, expiresAt])
+}
