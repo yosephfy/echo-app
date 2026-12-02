@@ -24,5 +24,5 @@ This folder contains only `README.md`, this file, and four folders. Each folder 
 ## Commands
 
 - Docs root: `docs/`
-- Check: `sh .agents/skills/docs-workflow/scripts/docs-check.sh docs`
+- Check: `sh .claude/skills/docs-workflow/scripts/docs-check.sh docs`
 - Generate: none

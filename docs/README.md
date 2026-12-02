@@ -26,8 +26,9 @@ Steps a person can follow.
 Temporary. Deleted when shipped.
 
 - [Lean app architecture overhaul](./plans/lean-app-overhaul.md) — In progress.
+- [Text-first social experience](./plans/text-first-social-experience.md) — Draft.
+- [Text-first code changes](./plans/text-first-code-changes.md) — Approved.
 
-## Existing documents outside this tree
+## In-app documents
 
-- [Backend entry point](../BACKEND_CHANGES.md) and [lean architecture entry point](../LEAN_ARCHITECTURE.md) link here for existing readers.
 - [In-app About](../mobile/assets/docs/about.md) and [Help](../mobile/assets/docs/help.md) are bundled into the mobile app.

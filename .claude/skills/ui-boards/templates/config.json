@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "appName": "{{APP_NAME}}",
+  "userNoun": "{{USER_NOUN}}",
+  "approver": "{{APPROVER}}",
+  "backend": "claude-artifact",
+  "artifactUrl": "",
+  "figmaFileKey": "",
+  "uiPaths": ["src/components/**", "src/screens/**"],
+  "uiIgnore": ["**/*.test.*", "**/*.spec.*", "**/*.json", "**/__tests__/**"],
+  "runbook": "ui-boards/runbook.md",
+  "parityDoc": "ui-boards/parity.md",
+  "behaviorSpec": "",
+  "verification": "Run the app, open every state of the changed screen in each theme, and compare it with its board at the same width (see the parity doc).",
+  "themes": ["light", "dark"],
+  "states": ["Loading", "Empty", "Default", "Populated variants", "Error", "Offline", "Permission denied"],
+  "routeSource": { "type": "manual", "rows": [] },
+  "statusManifest": ""
+}

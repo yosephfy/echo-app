@@ -1,0 +1,24 @@
+<!doctype html>
+<!-- Copy to sandbox/Row.Screen.html. Themes run top to bottom, states left to right, in the config's order.
+     Mark a state that does not apply with class "na" and the text "n/a".
+     The strip takes the status as its class: draft, approved or shipped (change it with the badge). -->
+<html lang="en">
+<head><meta charset="utf-8"><title>Row.Screen</title><link rel="stylesheet" href="../ui.css"><link rel="stylesheet" href="../boards.css"></head>
+<body>
+  <section class="board">
+    <div class="strip draft"></div>
+    <div class="board-body">
+    <h2>Row.Screen <span class="badge draft">Draft</span></h2>
+    <div class="meta">Row · 390 px wide · states: Default, Error</div>
+    <div class="theme-row" data-theme="light">
+      <div class="state"><div class="label">Default</div><div class="screen" data-theme="light"><h1>Title</h1><div class="card">Content</div></div></div>
+      <div class="state"><div class="label">Error</div><div class="screen" data-theme="light"><div class="na">n/a</div></div></div>
+    </div>
+    <div class="theme-row" data-theme="dark">
+      <div class="state"><div class="label">Default</div><div class="screen" data-theme="dark"><h1>Title</h1><div class="card">Content</div></div></div>
+      <div class="state"><div class="label">Error</div><div class="screen" data-theme="dark"><div class="na">n/a</div></div></div>
+    </div>
+    </div>
+  </section>
+</body>
+</html>
