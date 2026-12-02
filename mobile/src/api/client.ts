@@ -1,7 +1,3 @@
-// src/api/client.ts
-import * as SecureStore from "expo-secure-store";
-import { deduped } from "./dedupe";
-
 const configuredUrl = process.env.EXPO_PUBLIC_API_URL;
 if (!configuredUrl && !__DEV__) {
   throw new Error("EXPO_PUBLIC_API_URL is required for release builds");
@@ -11,80 +7,70 @@ if (!/^https?:\/\//.test(BASE_URL)) {
   throw new Error("EXPO_PUBLIC_API_URL must be an HTTP(S) URL");
 }
 
-interface ClientOptions {
-  headers?: Record<string, string>;
-  body?: any;
-  params?: Record<string, string | number>;
+export class ApiError extends Error {
+  status: number;
+  code?: string;
+  retryAfterSeconds?: number;
+  nextPostAt?: string;
+  constructor(status: number, message: string, extra: Partial<ApiError> = {}) {
+    super(message);
+    this.status = status;
+    Object.assign(this, extra);
+  }
+  get offline() {
+    return this.status === 0;
+  }
 }
 
+let token: string | null = null;
 let onUnauthorized: (() => void) | null = null;
-export function setUnauthorizedHandler(fn: (() => void) | null) {
-  onUnauthorized = fn;
-}
+export const setApiToken = (t: string | null) => { token = t; };
+export const getApiToken = () => token;
+export const setUnauthorizedHandler = (fn: (() => void) | null) => { onUnauthorized = fn; };
 
-async function getToken(): Promise<string | null> {
-  return SecureStore.getItemAsync("jwt");
-}
+type Options = { body?: unknown; params?: Record<string, string | number | undefined> };
 
-function buildUrl(path: string, params?: Record<string, string | number>) {
+async function request<T>(method: string, path: string, { body, params }: Options = {}): Promise<T> {
   let url = `${BASE_URL}${path}`;
   if (params) {
-    const query = new URLSearchParams(
-      Object.entries(params).map(([k, v]) => [k, String(v)])
-    ).toString();
-    url += `?${query}`;
+    const q = Object.entries(params)
+      .filter(([, v]) => v !== undefined && v !== "")
+      .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`)
+      .join("&");
+    if (q) url += `?${q}`;
   }
-  return url;
-}
-
-async function request<T>(
-  method: "GET" | "POST" | "PATCH" | "DELETE",
-  path: string,
-  options: ClientOptions = {}
-): Promise<T> {
-  const token = await getToken();
-  const headers: Record<string, string> = {
-    "Content-Type": "application/json",
-    ...(options.headers || {}),
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-  };
-
-  const init: RequestInit = { method, headers };
-  if (options.body != null) init.body = JSON.stringify(options.body);
-
-  const res = await fetch(buildUrl(path, options.params), init);
-
-  // Handle unauthorized globally
-  if (res.status === 401) {
-    // Let the app clear auth state & navigate away from protected screens
-    onUnauthorized?.();
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      method,
+      headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiError(0, "You're offline. Connect to the internet and try again.", { code: "OFFLINE" });
   }
-
   const text = await res.text();
   let data: any = null;
-  try {
-    data = text ? JSON.parse(text) : null;
-  } catch {
-    data = text;
-  }
-
+  try { data = text ? JSON.parse(text) : null; } catch { data = text; }
   if (!res.ok) {
-    const err = data?.message || res.statusText;
-    throw new Error(err);
+    if (res.status === 401 && token && data?.code !== "WRONG_PASSWORD" && !path.startsWith("/auth/login")) {
+      onUnauthorized?.();
+    }
+    const message = Array.isArray(data?.message) ? data.message[0] : data?.message || res.statusText;
+    throw new ApiError(res.status, message, {
+      code: data?.code, retryAfterSeconds: data?.retryAfterSeconds, nextPostAt: data?.nextPostAt,
+    });
   }
-
   return data as T;
 }
 
 export const api = {
-  get: <T>(path: string, params?: ClientOptions["params"]) =>
-    deduped(`${path}?${JSON.stringify(params || {})}`, () =>
-      request<T>("GET", path, { params })
-    ),
-  post: <T>(path: string, body?: ClientOptions["body"]) =>
-    request<T>("POST", path, { body }),
-  patch: <T>(path: string, body?: ClientOptions["body"]) =>
-    request<T>("PATCH", path, { body }),
-  del: <T>(path: string, params?: ClientOptions["params"]) =>
-    request<T>("DELETE", path, { params }),
+  get: <T>(path: string, params?: Options["params"]) => request<T>("GET", path, { params }),
+  post: <T>(path: string, body?: unknown) => request<T>("POST", path, { body }),
+  patch: <T>(path: string, body?: unknown) => request<T>("PATCH", path, { body }),
+  del: <T>(path: string, body?: unknown) => request<T>("DELETE", path, { body }),
 };
+
+export function errorText(e: unknown, fallback = "Something went wrong. Try again."): string {
+  return e instanceof ApiError ? e.message : fallback;
+}

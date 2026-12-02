@@ -9,6 +9,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
+    "@expo-google-fonts/figtree": "^0.4.1",
+    "@expo-google-fonts/fraunces": "^0.4.1",
     "@expo/metro-runtime": "~6.1.2",
     "@react-native-async-storage/async-storage": "2.2.0",
     "@react-native-community/datetimepicker": "8.4.4",
@@ -20,7 +22,9 @@
     "expo": "^54.0.13",
     "expo-clipboard": "~8.0.7",
     "expo-file-system": "~18.1.11",
+    "expo-font": "~14.0.12",
     "expo-image-manipulator": "~13.1.7",
+    "expo-image-picker": "~17.0.11",
     "expo-linear-gradient": "~15.0.7",
     "expo-modules-core": "~3.0.21",
     "expo-notifications": "~0.32.12",
@@ -56,7 +60,6 @@
     "@types/markdown-it": "^14.1.2",
     "@types/react": "~19.1.10",
     "babel-preset-expo": "~54.0.0",
-    "expo-image-picker": "~17.0.8",
     "react-native-svg-transformer": "^1.5.1",
     "typescript": "~5.9.2"
   },

@@ -30,6 +30,10 @@
     "web": {
       "favicon": "./assets/favicon.png"
     },
-    "plugins": ["expo-secure-store", "./plugins/withHoistedReactNative"]
+    "plugins": [
+      "expo-secure-store",
+      "./plugins/withHoistedReactNative",
+      "expo-font"
+    ]
   }
 }
