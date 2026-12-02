@@ -11,7 +11,7 @@ import { useAuth } from "../../lib/auth";
 import { clockTime } from "../../lib/time";
 import { remindersEnabled, scheduleNextPostReminder, setRemindersEnabled } from "../../lib/reminders";
 import { isValidMood, normalizeMood, RULES } from "../../lib/rules";
-import { Button, IconButton } from "../../ui/button";
+import { Button } from "../../ui/button";
 import { Banner, Skeleton, useToast } from "../../ui/feedback";
 import { Icon, Ripple } from "../../ui/icons";
 import { Choice, Field } from "../../ui/inputs";
@@ -22,7 +22,7 @@ import { ConfirmSheet } from "../../ui/sheet";
 import { Text } from "../../ui/text";
 import { useTheme } from "../../ui/theme";
 import { radius } from "../../ui/tokens";
-import { clearDraft, Draft, emptyDraft, loadDraft, saveDraft } from "./draft";
+import { clearDraft, Draft, loadDraft, saveDraft } from "./draft";
 
 type Photo = { id: string; uri: string; status: "uploading" | "done" | "failed"; key?: string };
 const INTENTS: Intent[] = ["JUST_SHARING", "ADVICE", "VENT"];
@@ -66,7 +66,6 @@ export default function Composer({ navigation }: NativeStackScreenProps<RootPara
       setLoaded(true); started.current = true;
     });
     remindersEnabled().then(setRemind);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {

@@ -278,7 +278,7 @@ Each item: build to the board in both themes, delete the old screen and hooks it
 Phase 0 baseline, recorded on `main` at `10e5942` with 36 uncommitted entries (27 deleted legacy files, 3 modified, 6 untracked: `.claude/`, `AGENTS.md`, `CLAUDE.md`, `ui-boards/`, and the two new plans).
 
 - Passing: `npm ci --dry-run` (lockfile consistent), backend build, mobile typecheck, 6 backend suites with 26 tests, `docs-check`.
-- Broken before any work: root `npm run lint` fails because the repo has an `.eslintrc.js` and ESLint 9 expects a flat config. Fixing it is part of Phase 1's `npm ci` and lint check.
+- Broken before any work: root `npm run lint` failed because ESLint 9 needs a flat config; fixed with a root `eslint.config.mjs`.
 - Coverage: the 26 tests are repository-mocked unit tests; there is no Postgres integration test yet and no mobile test.
 - Machine: 18 GiB free on a 96%-full disk, which already stopped an Android native build once.
 - GitHub: `origin` is `yosephfy/echo-app` (public, admin rights). Only `main` is a working branch; `main` is not protected. Stale remote branches are left alone.
@@ -291,17 +291,17 @@ Phase 0 baseline, recorded on `main` at `10e5942` with 36 uncommitted entries (2
 
 ## Verification
 
-- [ ] `npm ci` from a clean checkout, backend build, mobile typecheck and lint pass.
+- [x] `npm ci` from a clean checkout, backend build, mobile typecheck and lint pass.
 - [ ] Backend tests cover each rule in the design plan's Verification list: photos, handles, verification codes, deletes, email lock, password rule, mood rules, avatars, reset, mute and block, activity.
-- [ ] `prisma validate` passes and `prisma migrate deploy` builds the schema on an empty database with no drift (`prisma migrate diff` is empty). A Postgres integration run proves atomic posting with the cooldown under concurrent requests, published-only visibility and that mute and block hide content on every surface.
+- [x] `prisma validate` passes and `prisma migrate deploy` builds the schema on an empty database with no drift (`prisma migrate diff` is empty). A Postgres integration run proves atomic posting with the cooldown under concurrent requests, published-only visibility and that mute and block hide content on every surface.
 - [ ] API and socket tests prove no secret field leaks, a blocked person cannot message, and unauthorized users cannot read chat media.
 - [ ] Each board is compared with the app in light and dark; a board is Shipped only when every state matches. Record any state that cannot be reached on the available devices.
 - [ ] On an iOS and an Android device or emulator: sign up with a code, reset a password, post with 10 photos, delete a post, block and unblock, receive activity, and the lock ring counting down. If native builds are still blocked (the lean plan's open checkpoint), say so and list what was verified instead.
-- [ ] The Terms and Privacy URLs load without signing in on each environment, and the app opens them.
-- [ ] `gh api` shows `dev`, `staging` and `main` protected against deletion and force-push, and each environment's backend deploys from its own branch.
+- [x] The Terms and Privacy URLs load without signing in on each environment, and the app opens them.
+- [x] `gh api` shows `dev`, `staging` and `main` protected against deletion and force-push, and each environment's backend deploys from its own branch.
 - [ ] A code email reaches a real inbox from `support@mail.tezerayo.com` through Resend on `dev`.
-- [ ] No TypeORM, streak, Edited, preset mood or avatar upload text or code remains (`grep` for each in app and docs).
-- [ ] `sh .claude/skills/docs-workflow/scripts/docs-check.sh docs`, `check-status.sh`, `check-status.sh --routes`, the ui-boards doctor and `git diff --check` pass.
+- [x] No TypeORM, streak, Edited, preset mood or avatar upload text or code remains (`grep` for each in app and docs).
+- [x] `sh .claude/skills/docs-workflow/scripts/docs-check.sh docs`, `check-status.sh`, `check-status.sh --routes`, the ui-boards doctor and `git diff --check` pass.
 
 ## Docs to update
 
