@@ -187,7 +187,6 @@ Each phase ends with its checks passing and the docs for that phase updated in t
 
 - [x] Owner approves this plan. No open question blocks phase 1.
 - [x] Record a baseline (see Current checkpoint).
-- [ ] Set up the branch flow (with the owner's go-ahead for each outward-facing step): create `dev` and `staging` from `main`; protect `dev`, `staging` and `main` on GitHub so none can be deleted or force-pushed and each changes only through a pull request; promote only in the order `dev`, then `staging`, then `main` (a pull request from the previous branch). Verify the protection with `gh api` and record it in the runbook.
 - [x] Create three Railway environments, one per branch, each with its own Postgres, private bucket, backend service and variables (`DATABASE_URL`, `JWT_SECRET`, bucket variables, `RESEND_API_KEY`, `MAIL_FROM`). Each backend deploys from its branch. Check cost and the owner's agreement before creating the extra databases and buckets. Mobile has one environment file per target pointing at its backend.
 - [ ] Work on short-lived feature branches off `dev` and merge them by pull request. Backend phases 1 to 4 are one branch (`feat/backend-rebuild`) because they must land together; mobile foundation is another; each screen row after that is its own branch. Do not commit or push without the owner's request.
 

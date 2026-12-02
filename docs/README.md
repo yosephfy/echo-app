@@ -8,6 +8,7 @@ Current behavior only, no history. Updated in the same commit as the code.
 
 - [Business rules](./reference/business-rules.md)
 - [Architecture](./reference/architecture.md)
+- [Project commands](./reference/commands.md)
 
 ## Decisions: why
 
@@ -30,6 +31,7 @@ Temporary. Deleted when shipped.
 - [Lean app architecture overhaul](./plans/lean-app-overhaul.md) — In progress.
 - [Text-first social experience](./plans/text-first-social-experience.md) — Draft.
 - [Text-first code changes](./plans/text-first-code-changes.md) — Approved.
+- [Project commands](./plans/project-commands.md) — In progress.
 
 ## In-app documents
 
