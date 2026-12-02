@@ -15,8 +15,9 @@ Three protected branches, never deleted or force-pushed and changed only by pull
 ## Railway (each environment)
 
 1. Set `DATABASE_URL`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `PORT=3000`, the five `S3_*` references to the environment's private bucket, `RESEND_API_KEY` and `MAIL_FROM`. Keep secrets out of the repository and the app.
-2. The build runs `npm ci` and `npm run build`; the pre-deploy command is `npx prisma migrate deploy` run in `backend/`; the start command is `npm run start:prod`.
-3. After a deploy check `/`, a sign-up through the emailed code, authenticated `GET /users/me`, posting twice quickly (the second gets the wait), a photo upload and read, and `/legal/terms`.
+2. The build runs `npm ci` and `npm run build`; the pre-deploy command is `npm --workspace=backend run deploy:db` (it runs `prisma migrate deploy`); the start command is `npm run start:prod`.
+3. To empty a development database that holds old data, set `WIPE_DATABASE_ON_DEPLOY=true` on the backend for one deploy (it drops and recreates the public schema before migrating), then delete the variable. Never leave it set.
+4. After a deploy check `/`, a sign-up through the emailed code, authenticated `GET /users/me`, posting twice quickly (the second gets the wait), a photo upload and read, and `/legal/terms`.
 
 ## Mobile
 
