@@ -1,58 +1,36 @@
-import { NavigationContainer } from "@react-navigation/native";
-import { useEffect } from "react";
 import "react-native-gesture-handler";
-import "react-native-reanimated";
-import "./src/reanimated-setup";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { StatusBar } from "expo-status-bar";
+import React from "react";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import AppNavigator from "./src/navigation/AppNavigator"; // placeholder for main app flow
-import AuthNavigator from "./src/navigation/AuthNavigator";
-import OnboardingNavigator from "./src/navigation/OnboardingNavigator";
-import SplashScreen from "./src/screens/SplashScreen";
-import { useAuthStore } from "./src/store/authStore";
-import { ThemeProvider } from "./src/theme/ThemeContext";
-import { useSettingsStore } from "./src/store/settingsStore";
-import { QueryProvider } from "./src/query/client";
-import { GlobalModalProvider } from "./src/components/modal/GlobalModalProvider";
+import RootNavigator from "./src/app/RootNavigator";
+import { queryClient } from "./src/lib/query";
+import { ToastProvider } from "./src/ui/feedback";
+import { ThemeProvider, useTheme } from "./src/ui/theme";
+
+function Shell() {
+  const { scheme } = useTheme();
+  return (
+    <>
+      <StatusBar style={scheme === "dark" ? "light" : "dark"} />
+      <RootNavigator />
+    </>
+  );
+}
 
 export default function App() {
-  const token = useAuthStore((s) => s.token);
-  const loading = useAuthStore((s) => s.loading);
-  const onboarded = useAuthStore((s) => s.onboarded);
-  const restoreToken = useAuthStore((s) => s.restoreToken);
-  useEffect(() => {
-    restoreToken();
-  }, []);
-
-  // App.tsx (after restoreToken completes)
-  useEffect(() => {
-    if (token) {
-      // hydrated settings for logged-in user
-      useSettingsStore.getState().hydrate();
-    } else {
-      useSettingsStore.getState().clear();
-    }
-  }, [token]);
-  if (loading) {
-    return <SplashScreen />;
-  }
-
   return (
-    <SafeAreaProvider>
-      <ThemeProvider>
-        <QueryProvider>
-          <GlobalModalProvider>
-            <NavigationContainer>
-              {!token ? (
-                <AuthNavigator />
-              ) : !onboarded ? (
-                <OnboardingNavigator />
-              ) : (
-                <AppNavigator />
-              )}
-            </NavigationContainer>
-          </GlobalModalProvider>
-        </QueryProvider>
-      </ThemeProvider>
-    </SafeAreaProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider>
+        <ThemeProvider>
+          <QueryClientProvider client={queryClient}>
+            <ToastProvider>
+              <Shell />
+            </ToastProvider>
+          </QueryClientProvider>
+        </ThemeProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }

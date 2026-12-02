@@ -1,0 +1,68 @@
+import React from "react";
+import { ActivityIndicator, Pressable, StyleSheet, View, ViewStyle } from "react-native";
+import { Text } from "./text";
+import { useTheme } from "./theme";
+import { font, radius } from "./tokens";
+
+type Props = {
+  label: string;
+  onPress?: () => void;
+  variant?: "primary" | "secondary" | "ghost" | "danger";
+  size?: "md" | "sm";
+  disabled?: boolean;
+  loading?: boolean;
+  block?: boolean;
+  style?: ViewStyle;
+  testID?: string;
+};
+
+export function Button({ label, onPress, variant = "secondary", size = "md", disabled, loading, block, style, testID }: Props) {
+  const { colors } = useTheme();
+  const off = disabled || loading;
+  const bg =
+    variant === "primary" ? colors.primary
+    : variant === "danger" ? colors.errorSoft
+    : variant === "secondary" ? colors.raised : "transparent";
+  const fg =
+    variant === "primary" ? colors.onPrimary
+    : variant === "danger" ? colors.error
+    : variant === "ghost" ? colors.primaryInk : colors.ink;
+  const border = variant === "secondary" ? colors.lineStrong : "transparent";
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: !!off, busy: !!loading }}
+      disabled={off}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.base,
+        size === "sm" && styles.small,
+        block && styles.block,
+        { backgroundColor: off ? colors.sunk : bg, borderColor: off ? "transparent" : border, opacity: pressed ? 0.8 : 1 },
+        style,
+      ]}
+    >
+      {loading ? (
+        <ActivityIndicator color={colors.ink2} />
+      ) : (
+        <Text style={{ fontFamily: font.sansSemi, fontSize: size === "sm" ? 14 : 16, color: off ? colors.ink2 : fg }}>{label}</Text>
+      )}
+    </Pressable>
+  );
+}
+
+export function IconButton({ children, onPress, label, size = 44 }: { children: React.ReactNode; onPress?: () => void; label: string; size?: number }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={4}
+      style={({ pressed }) => ({ width: size, height: size, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.6 : 1 })}>
+      <View>{children}</View>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  base: { minHeight: 52, paddingHorizontal: 22, borderRadius: radius.full, borderWidth: 1, alignItems: "center", justifyContent: "center", alignSelf: "flex-start" },
+  small: { minHeight: 40, paddingHorizontal: 14 },
+  block: { alignSelf: "stretch" },
+});

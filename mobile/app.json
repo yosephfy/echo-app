@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "mobile",
+    "name": "Echo",
     "slug": "mobile",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -30,6 +30,17 @@
     "web": {
       "favicon": "./assets/favicon.png"
     },
-    "plugins": ["expo-secure-store", "./plugins/withHoistedReactNative"]
+    "plugins": [
+      "expo-secure-store",
+      "./plugins/withHoistedReactNative",
+      "expo-font",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Echo uses your photos so you can add them to a post or a message."
+        }
+      ],
+      "expo-notifications"
+    ]
   }
 }

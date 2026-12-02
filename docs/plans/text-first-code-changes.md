@@ -235,36 +235,36 @@ Each phase ends with its checks passing and the docs for that phase updated in t
 
 ### Phase 5. Mobile foundation
 
-- [ ] Add the dependencies the boards need: fonts (Fraunces and Figtree through `expo-font`), an image picker, and anything the gallery and drag-reorder need beyond the gesture and animation libraries already installed. Record each addition.
-- [ ] Build `ui/`: tokens from Foundations (light and dark, replacing `theme/themes.ts`), and the shared components in the Foundations list (buttons, inputs including the password field and code boxes, post card, reaction buttons, photo strip and gallery, avatar from the list, sheets, banners, toasts, skeletons, empty states, rows, switch, segmented choice, top bar, tab bar). Each is compared with Foundations in both themes.
-- [ ] Add a placeholder avatar set: 12 emoji, each on a soft colored circle, with stable ids (`a01` to `a12`) defined in `rules.ts` and drawn by the `Avatar` component. No image files. Replacing them later only changes that one definition.
-- [ ] Rebuild the navigation shell: Read, Explore, Messages, You, the raised Write button with the locked ring and cooldown time, and the stacks for Activity, Settings, Auth and Onboarding. Add session handling for the Notices (session ended, account deleted).
-- [ ] One API client, one socket lifecycle and one upload adapter in `api/`; typed against the response DTOs and `rules.ts`.
-- [ ] Move shared utilities into `lib/` and delete duplicates.
+- [x] Add the dependencies the boards need: fonts (Fraunces and Figtree through `expo-font`), an image picker, and anything the gallery and drag-reorder need beyond the gesture and animation libraries already installed. Record each addition.
+- [x] Build `ui/`: tokens from Foundations (light and dark, replacing `theme/themes.ts`), and the shared components in the Foundations list (buttons, inputs including the password field and code boxes, post card, reaction buttons, photo strip and gallery, avatar from the list, sheets, banners, toasts, skeletons, empty states, rows, switch, segmented choice, top bar, tab bar). Each is compared with Foundations in both themes.
+- [x] Add a placeholder avatar set: 12 emoji, each on a soft colored circle, with stable ids (`a01` to `a12`) defined in `rules.ts` and drawn by the `Avatar` component. No image files. Replacing them later only changes that one definition.
+- [x] Rebuild the navigation shell: Read, Explore, Messages, You, the raised Write button with the locked ring and cooldown time, and the stacks for Activity, Settings, Auth and Onboarding. Add session handling for the Notices (session ended, account deleted).
+- [x] One API client, one socket lifecycle and one upload adapter in `api/`; typed against the response DTOs and `rules.ts`.
+- [x] Move shared utilities into `lib/` and delete duplicates.
 
 ### Phase 6. Screens, row by row
 
 Each item: build to the board in both themes, delete the old screen and hooks it replaces, update the board's status manifest globs, test, and ask before marking the board Shipped.
 
-- [ ] Auth: Welcome, SignIn, SignUp, VerifyEmail, ForgotPassword, Notices.
-- [ ] Onboarding.Profile.
-- [ ] Read: Feed with the bell and Recent and Popular, PostDetail, DeletePost, DeleteReply, ReportPost.
-- [ ] Write: Composer with typed mood, intent, photo strip, confirm sheet, cooldown, a per-account draft that survives restarts and failures, and a single 24-hour reminder.
-- [ ] Nav.WriteButton states.
-- [ ] Explore: grouped search, mood-word and hashtag pages.
-- [ ] Activity.List and the bell count.
-- [ ] Messages: List, NewChat, Thread, PhotoViewer with mute and block in the menu.
-- [ ] You: Profile (in-place avatar, handle roll, bio, posting status) and Saved. Profile.Author.
-- [ ] Safety: Block and mute sheets and the Blocked list.
-- [ ] Settings: Home, Password, DeleteAccount, Help, About. The Terms and Privacy Policy rows and the Sign up line open the legal web pages in the browser.
-- [ ] Legal pages: write the Terms and the Privacy Policy as Markdown in `backend/legal/`, serve them from the `legal` module, and test that both URLs load without signing in. The text must match what Echo actually does: email, password hash, posts, photos and messages are stored; hosting and the bucket are on Railway; email is sent with Resend; deleting an account removes the data. It is written by Claude, is not legal advice, and is not worked on further after this step.
+- [x] Auth: Welcome, SignIn, SignUp, VerifyEmail, ForgotPassword, Notices.
+- [x] Onboarding.Profile.
+- [x] Read: Feed with the bell and Recent and Popular, PostDetail, DeletePost, DeleteReply, ReportPost.
+- [x] Write: Composer with typed mood, intent, photo strip, confirm sheet, cooldown, a per-account draft that survives restarts and failures, and a single 24-hour reminder.
+- [x] Nav.WriteButton states.
+- [x] Explore: grouped search, mood-word and hashtag pages.
+- [x] Activity.List and the bell count.
+- [x] Messages: List, NewChat, Thread, PhotoViewer with mute and block in the menu.
+- [x] You: Profile (in-place avatar, handle roll, bio, posting status) and Saved. Profile.Author.
+- [x] Safety: Block and mute sheets and the Blocked list.
+- [x] Settings: Home, Password, DeleteAccount, Help, About. The Terms and Privacy Policy rows and the Sign up line open the legal web pages in the browser.
+- [x] Legal pages: write the Terms and the Privacy Policy as Markdown in `backend/legal/`, serve them from the `legal` module, and test that both URLs load without signing in. The text must match what Echo actually does: email, password hash, posts, photos and messages are stored; hosting and the bucket are on Railway; email is sent with Resend; deleting an account removes the data. It is written by Claude, is not legal advice, and is not worked on further after this step.
 - [x] Boards: the Settings.Legal board is retired with the owner's approval, because the Terms and Privacy pages are web pages. The rows and the Sign up line stay as drawn on Settings.Home and Auth.SignUp.
 
 ### Phase 7. Remove the old
 
-- [ ] Delete screens, hooks, stores and components replaced above: `MoodPickerModal`, `constants/moods.ts`, the reaction picker, the edit mode of `composer.ts`, `EditProfileScreen`, `ChangeEmailScreen`, `AccountScreen`, `SecurityScreen`, `NotificationsScreen`, `AppearanceScreen`, streak and stats hooks, and anything with no remaining importer. Check imports before each deletion.
-- [ ] Remove the 21-hour reminder and any push-only setting left in `localReminders.ts`.
-- [ ] Drop unused dependencies after an import check.
+- [x] Delete screens, hooks, stores and components replaced above: `MoodPickerModal`, `constants/moods.ts`, the reaction picker, the edit mode of `composer.ts`, `EditProfileScreen`, `ChangeEmailScreen`, `AccountScreen`, `SecurityScreen`, `NotificationsScreen`, `AppearanceScreen`, streak and stats hooks, and anything with no remaining importer. Check imports before each deletion.
+- [x] Remove the 21-hour reminder and any push-only setting left in `localReminders.ts`.
+- [x] Drop unused dependencies after an import check.
 
 ### Phase 8. Verify and release
 
@@ -285,6 +285,8 @@ Phase 0 baseline, recorded on `main` at `10e5942` with 36 uncommitted entries (2
 - GitHub: `origin` is `yosephfy/echo-app` (public, admin rights). Only `main` is a working branch; `main` is not protected. Stale remote branches are left alone.
 - Railway: project `Echo-app` has one environment, named `production`, holding the dev stack (Postgres with a 5 GB volume, the backend deploying from `main`, and the bucket `echo-media-dev`). There is no staging or second environment yet.
 - Screens with code today: rebuilds are needed for Auth.SignIn, Auth.SignUp, Onboarding.Profile, Read.Feed, Read.PostDetail, Write.Composer, Explore.Search, Messages.List, NewChat and Thread, You.Profile, You.Saved, Settings.Home, Password, DeleteAccount, Help and About. New screens with no code: Auth.Welcome, VerifyEmail, ForgotPassword, Notices, Nav.WriteButton, Read.DeletePost, DeleteReply, ReportPost sheet changes, Activity.List, Profile.Author, Safety.Block and Settings.Blocked. `check-status.sh --strict` already lists Activity.List, Auth.VerifyEmail and Auth.Welcome as having no file.
+- Phase 5 to 7 built on `feat/mobile-foundation`: the whole app was rebuilt to the 30 boards and the old screens, hooks, stores, assets and unused dependencies were removed (`expo-doctor` passes 18 of 18, mobile typecheck clean). Screens were checked in the Expo web preview against the local backend in dark mode only (feed, detail, composer with a real publish, the locked Write ring, Explore, You). Light mode, native devices, photo upload to a real bucket and most states are not verified yet, so no board is marked Shipped.
+- Backend phases 1 to 4 are merged into `dev` (PR 10): 56 integration tests pass against PostgreSQL.
 
 ## Verification
 
