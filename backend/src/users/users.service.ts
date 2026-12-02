@@ -160,6 +160,23 @@ export class UsersService {
         message: "That password isn't right. Check it and try again.",
       });
     }
+    return this.erase(userId);
+  }
+
+  /** Same deletion as self-deletion, without the password. For admin commands. */
+  async deleteAccountAsAdmin(userId: string) {
+    const u = await this.prisma.user.findUnique({ where: { id: userId }, select: { id: true } });
+    if (!u) throw new NotFoundException();
+    return this.erase(userId);
+  }
+
+  /** Stops (false) or restores (true) sign-in and sessions; JwtStrategy rejects inactive accounts. */
+  async setActiveAsAdmin(userId: string, active: boolean) {
+    await this.prisma.user.update({ where: { id: userId }, data: { active } });
+    return { ok: true };
+  }
+
+  private async erase(userId: string) {
     await this.storage.deleteUserObjects(userId);
     await this.prisma.user.delete({ where: { id: userId } });
     return { ok: true };
