@@ -1,0 +1,6 @@
+{
+  "local": "http://localhost:3000",
+  "dev": "https://backend-dev-fd35e71f.up.railway.app",
+  "staging": "https://backend-staging-704499fd.up.railway.app",
+  "production": "https://backend-production-c054.up.railway.app"
+}

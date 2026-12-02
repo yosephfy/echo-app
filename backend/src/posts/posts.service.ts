@@ -280,12 +280,21 @@ export class PostsService {
   }
 
   async remove(userId: string, id: string) {
-    const post = await this.prisma.post.findFirst({
-      where: { id, deletedAt: null },
-      include: { images: { select: { key: true } } },
-    });
+    const post = await this.prisma.post.findFirst({ where: { id, deletedAt: null }, select: { authorId: true } });
     if (!post) throw new NotFoundException();
     if (post.authorId !== userId) throw new ForbiddenException('Only the author can delete a post');
+    return this.erase(id);
+  }
+
+  /** Same removal as the author's own delete (the author's 24-hour wait is kept), without the owner check. For admin commands. */
+  async removeAsAdmin(id: string) {
+    const post = await this.prisma.post.findFirst({ where: { id, deletedAt: null }, select: { id: true } });
+    if (!post) throw new NotFoundException();
+    return this.erase(id);
+  }
+
+  private async erase(id: string) {
+    const images = await this.prisma.postImage.findMany({ where: { postId: id }, select: { key: true } });
     await this.prisma.$transaction([
       this.prisma.post.update({ where: { id }, data: { text: '', deletedAt: new Date() } }),
       this.prisma.postImage.deleteMany({ where: { postId: id } }),
@@ -295,7 +304,7 @@ export class PostsService {
       this.prisma.cap.deleteMany({ where: { postId: id } }),
       this.prisma.savedPost.deleteMany({ where: { postId: id } }),
     ]);
-    await this.storage.deletePostPhotos(post.images.map((i) => i.key));
+    await this.storage.deletePostPhotos(images.map((i) => i.key));
     return { ok: true };
   }
 }
