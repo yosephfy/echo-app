@@ -1,95 +1,94 @@
 import {
-  Controller,
-  Get,
-  Patch,
   Body,
-  UseGuards,
-  Request,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Patch,
   Post,
   Query,
-  Param,
-  Delete,
+  Req,
+  UseGuards,
 } from '@nestjs/common';
+import { IsString, MaxLength } from 'class-validator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import { UpdateCredentialsDto } from '../auth/dto/update-credentials.dto';
+import { RULES } from '../common/rules';
 import { UsersService } from './users.service';
-import { SearchUsersDto } from './dtos/search-users.dto';
-import { toUserDto } from './dtos/user.dto';
-import { IsBoolean, IsOptional, IsString, MaxLength } from 'class-validator';
 
-class RefreshDto {
-  @IsOptional() @IsBoolean() handle?: boolean;
-  @IsOptional() @IsBoolean() avatar?: boolean;
-}
-
-class UpdateProfileDto {
-  @IsOptional() @IsString() avatarUrl?: string | null;
-  @IsOptional() @IsString() @MaxLength(500) bio?: string;
-  @IsOptional() @IsString() @MaxLength(50) handle?: string;
+class BioDto {
+  @IsString()
+  @MaxLength(RULES.bio.max)
+  bio: string;
 }
 class AvatarDto {
-  @IsOptional() @IsBoolean() random?: boolean;
-  @IsOptional() @IsString() avatarUrl?: string;
+  @IsString()
+  avatarId: string;
 }
+class TokenDto {
+  @IsString()
+  token: string;
+}
+class ChangePasswordDto {
+  @IsString()
+  @MaxLength(200)
+  currentPassword: string;
+  @IsString()
+  @MaxLength(200)
+  password: string;
+}
+class PasswordDto {
+  @IsString()
+  @MaxLength(200)
+  password: string;
+}
+
 @UseGuards(JwtAuthGuard)
 @Controller('users')
 export class UsersController {
-  constructor(private usersService: UsersService) {}
+  constructor(private readonly users: UsersService) {}
 
   @Get('me')
-  async getProfile(@Request() req) {
-    const user = await this.usersService.findById(req.user.userId);
-    return toUserDto(user);
-  }
-
-  @Patch('me/credentials')
-  async updateCredentials(@Request() req, @Body() dto: UpdateCredentialsDto) {
-    return toUserDto(await this.usersService.updateCredentials(req.user.userId, dto));
+  me(@Req() req: any) {
+    return this.users.me(req.user.userId);
   }
 
   @Patch('me/profile')
-  async updateProfile(@Request() req, @Body() dto: UpdateProfileDto) {
-    return toUserDto(await this.usersService.updateProfile(req.user.userId, dto));
+  profile(@Req() req: any, @Body() dto: BioDto) {
+    return this.users.updateBio(req.user.userId, dto.bio);
   }
 
   @Patch('me/avatar')
-  async updateAvatar(
-    @Request() req,
-    @Body() dto: AvatarDto,
-  ) {
-    return toUserDto(await this.usersService.updateAvatar(req.user.userId, dto));
+  avatar(@Req() req: any, @Body() dto: AvatarDto) {
+    return this.users.updateAvatar(req.user.userId, dto.avatarId);
   }
 
-  @Get('me/stats')
-  async getStats(@Request() req) {
-    return this.usersService.getStats(req.user.userId);
+  @Post('me/handle/roll')
+  roll(@Req() req: any) {
+    return this.users.rollHandle(req.user.userId);
   }
 
-  @Get(':id/stats')
-  async getUserStats(@Param('id') userId: string) {
-    return this.usersService.getStats(userId);
+  @Post('me/handle/confirm')
+  confirm(@Req() req: any, @Body() dto: TokenDto) {
+    return this.users.confirmHandle(req.user.userId, dto.token);
   }
 
-  @Post('refresh-profile')
-  async refresh(@Request() req, @Body() dto: RefreshDto) {
-    return toUserDto(await this.usersService.refreshProfile(req.user.userId, dto));
+  @Patch('me/credentials')
+  credentials(@Req() req: any, @Body() dto: ChangePasswordDto) {
+    return this.users.changePassword(req.user.userId, dto.currentPassword, dto.password);
   }
 
   @Delete('me')
-  async deleteAccount(@Request() req) {
-    await this.usersService.deleteAccount(req.user.userId);
-    return { ok: true };
+  remove(@Req() req: any, @Body() dto: PasswordDto) {
+    return this.users.deleteAccount(req.user.userId, dto.password);
   }
 
   @Get('search')
-  async search(@Request() req: any, @Query() dto: SearchUsersDto) {
-    // Optionally exclude requester from results by default:
-    return this.usersService.searchUsers({
-      requesterId: req.user?.userId,
-      query: dto.query ?? '',
-      page: dto.page ?? 1,
-      limit: dto.limit ?? 20,
-      sort: dto.sort ?? 'handle_asc',
-    });
+  search(@Req() req: any, @Query('q') q = '') {
+    return this.users.search(req.user.userId, String(q));
+  }
+
+  @Get('by-handle/:handle')
+  byHandle(@Req() req: any, @Param('handle') handle: string) {
+    return this.users.authorProfile(req.user.userId, handle);
   }
 }

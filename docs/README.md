@@ -14,6 +14,8 @@ Current behavior only, no history. Updated in the same commit as the code.
 Short numbered records. Never rewritten, only superseded.
 
 - [0001 Lean development stack](./decisions/0001-lean-development-stack.md)
+- [0002 Prisma replaces TypeORM](./decisions/0002-prisma-replaces-typeorm.md)
+- [0003 Text-first product decisions](./decisions/0003-text-first-product-decisions.md)
 
 ## Runbooks: how to do it
 

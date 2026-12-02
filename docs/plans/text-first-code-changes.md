@@ -193,45 +193,45 @@ Each phase ends with its checks passing and the docs for that phase updated in t
 
 ### Phase 1. Backend foundations
 
-- [ ] Add Prisma: `prisma` and `@prisma/client`, `backend/prisma/schema.prisma` with the whole model above (including enums), the first migration with the full-text index SQL, a global `PrismaService`, scripts for generate, migrate dev and migrate deploy, and `prisma generate` on install. Record any binary target the Railway build needs.
-- [ ] Add a test database helper that runs the migration on a separate local database and resets it between tests. Backend tests use this real Postgres, not mocked repositories.
-- [ ] Port the modules with no feature change straight to Prisma: `chat` (conversations, messages, tokens), `tags`, `bookmarks` (as saved posts), `reports`, `caps`, `reply-reactions` and the record-keeping side of `storage`. Port their existing tests to the real-database helper.
-- [ ] Rename `secrets` to `posts` and `Secret` to `Post` in the module, routes and DTOs as each module is rewritten.
-- [ ] Remove TypeORM when no module imports it: the `typeorm`, `@nestjs/typeorm` and `pg` dependencies, every `*.entity.ts`, every `TypeOrmModule` registration and `DB_SYNCHRONIZE`. Check imports first.
-- [ ] Update the Railway build and pre-deploy commands (generate, then migrate deploy) and the deployment runbook. Add an ADR: Prisma replaces TypeORM, and the database was dropped and remodeled.
-- [ ] Add `backend/src/common/rules.ts` and `mobile/src/lib/rules.ts` with the shared constants and pure rules, unit tests for the rules, and the parity test that compares the two files.
-- [ ] Add the common-password list as a bundled file and its check, with a test that 9 characters fail and 10 pass.
-- [ ] Add a `MailService` with a console transport and a Resend transport (the owner chose Resend, sender `support@mail.tezerayo.com`, already set up in Resend). The API key is a backend-only Railway variable and never reaches the app or logs. Code limits: 6 digits, 10 minutes, a new code after 60 seconds, 5 wrong tries per code before a new one is needed, and at most 5 codes per email address per hour for sign-up and reset together. Tests cover each limit.
-- [ ] Do not port `PATCH /posts/:id` or `PATCH /replies/:replyId`. Do not port the streak module, its endpoints or the streak update on post creation.
-- [ ] Audit the `settings` module against the new Settings screens; do not port it if nothing needs it.
-- [ ] Introduce explicit response mappers for posts, replies, users and activity so no Prisma model reaches a response (lean plan, step 2).
+- [x] Add Prisma: `prisma` and `@prisma/client`, `backend/prisma/schema.prisma` with the whole model above (including enums), the first migration with the full-text index SQL, a global `PrismaService`, scripts for generate, migrate dev and migrate deploy, and `prisma generate` on install. Record any binary target the Railway build needs.
+- [x] Add a test database helper that runs the migration on a separate local database and resets it between tests. Backend tests use this real Postgres, not mocked repositories.
+- [x] Port the modules with no feature change straight to Prisma: `chat` (conversations, messages, tokens), `tags`, `bookmarks` (as saved posts), `reports`, `caps`, `reply-reactions` and the record-keeping side of `storage`. Port their existing tests to the real-database helper.
+- [x] Rename `secrets` to `posts` and `Secret` to `Post` in the module, routes and DTOs as each module is rewritten.
+- [x] Remove TypeORM when no module imports it: the `typeorm`, `@nestjs/typeorm` and `pg` dependencies, every `*.entity.ts`, every `TypeOrmModule` registration and `DB_SYNCHRONIZE`. Check imports first.
+- [x] Update the deployment runbook and add the Prisma ADR (the Railway build and pre-deploy commands are set when the environments are created).
+- [x] Add `backend/src/common/rules.ts` and `mobile/src/lib/rules.ts` with the shared constants and pure rules, unit tests for the rules, and the parity test that compares the two files.
+- [x] Add the common-password list as a bundled file and its check, with a test that 9 characters fail and 10 pass.
+- [x] Add a `MailService` with a console transport and a Resend transport (the owner chose Resend, sender `support@mail.tezerayo.com`, already set up in Resend). The API key is a backend-only Railway variable and never reaches the app or logs. Code limits: 6 digits, 10 minutes, a new code after 60 seconds, 5 wrong tries per code before a new one is needed, and at most 5 codes per email address per hour for sign-up and reset together. Tests cover each limit.
+- [x] Do not port `PATCH /posts/:id` or `PATCH /replies/:replyId`. Do not port the streak module, its endpoints or the streak update on post creation.
+- [x] Audit the `settings` module against the new Settings screens; do not port it if nothing needs it.
+- [x] Introduce explicit response mappers for posts, replies, users and activity so no Prisma model reaches a response (lean plan, step 2).
 
 ### Phase 2. Identity and auth
 
-- [ ] Registration start, verify and resend with `PendingSignup`: hashed code, 10-minute life, 60-second resend wait, attempt limit; the account is created only on a correct code. Tests: wrong, expired and replaced codes are refused; a correct code creates the account once.
-- [ ] Password reset with `PendingReset`; a successful reset sets `passwordChangedAt` and the JWT strategy rejects older tokens. Tests as above, plus other sessions end.
-- [ ] Apply the password rule on register and change. Remove the email change path from credentials. Tests: no endpoint or field changes an email.
-- [ ] Avatar list: replace `avatarUrl` with `avatarId`, assign one at random at registration, accept only ids from the list. Retire the avatar upload kind.
-- [ ] Handle roll and confirm; registration assigns a unique generated handle; remove every typed-handle path. Tests: a roll returns a unique handle without saving it; a confirm changes the handle everywhere it shows.
-- [ ] Public author profile by handle, with the person's most used mood words.
-- [ ] `DELETE /users/me` requires the current password; it removes relations, activity markers and pending rows too.
+- [x] Registration start, verify and resend with `PendingSignup`: hashed code, 10-minute life, 60-second resend wait, attempt limit; the account is created only on a correct code. Tests: wrong, expired and replaced codes are refused; a correct code creates the account once.
+- [x] Password reset with `PendingReset`; a successful reset sets `passwordChangedAt` and the JWT strategy rejects older tokens. Tests as above, plus other sessions end.
+- [x] Apply the password rule on register and change. Remove the email change path from credentials. Tests: no endpoint or field changes an email.
+- [x] Avatar list: replace `avatarUrl` with `avatarId`, assign one at random at registration, accept only ids from the list. Retire the avatar upload kind.
+- [x] Handle roll and confirm; registration assigns a unique generated handle; remove every typed-handle path. Tests: a roll returns a unique handle without saving it; a confirm changes the handle everywhere it shows.
+- [x] Public author profile by handle, with the person's most used mood words.
+- [x] `DELETE /users/me` requires the current password; it removes relations, activity markers and pending rows too.
 
 ### Phase 3. Posts, reactions and media
 
-- [ ] The `Post`, `PostImage`, `Reply` and `Reaction` services on Prisma: mood, intent, `deletedAt`, `helpful` and the like and dislike enum.
-- [ ] Post create: one mood word under the shared rule, optional intent, text required unless photos exist, photo keys with order and the 10-photo limit in the publish transaction. Tests for each rule, including photo-only and text-only posts.
-- [ ] Storage: the `post` kind, size binding on upload grants, re-encoding with metadata stripped, a feed-size version and a thumbnail, cleanup of unattached uploads, signed short-lived URLs. Tests: 10 allowed, 11 rejected, wrong type or size rejected, another person's key rejected, expiry.
-- [ ] Delete post: redact text, remove photos, drop replies' visibility, keep the 24-hour wait. Delete reply. Tests that only the owner can delete and that the wait stays.
-- [ ] Reactions: Like and Dislike endpoints and public counts for all three on every post response; remove the picker's other types.
-- [ ] Helpful marker: only the author of an advice post, one per reply.
-- [ ] Mood-word service and pages; hashtag pages stay. Feed and search return the new post shape.
-- [ ] Popular feed placeholder rule: posts from the last 48 hours ordered by replies times 3, plus saves times 2, plus Likes, ties newest first; Dislikes and Caps do not count. Record it in the business rules as the placeholder it is, to be replaced when the real rule is chosen.
+- [x] The `Post`, `PostImage`, `Reply` and `Reaction` services on Prisma: mood, intent, `deletedAt`, `helpful` and the like and dislike enum.
+- [x] Post create: one mood word under the shared rule, optional intent, text required unless photos exist, photo keys with order and the 10-photo limit in the publish transaction. Tests for each rule, including photo-only and text-only posts.
+- [x] Storage: the `post` kind, size binding on upload grants, re-encoding with metadata stripped, a feed-size version and a thumbnail, cleanup of unattached uploads, signed short-lived URLs. Tests: 10 allowed, 11 rejected, wrong type or size rejected, another person's key rejected, expiry.
+- [x] Delete post: redact text, remove photos, drop replies' visibility, keep the 24-hour wait. Delete reply. Tests that only the owner can delete and that the wait stays.
+- [x] Reactions: Like and Dislike endpoints and public counts for all three on every post response; remove the picker's other types.
+- [x] Helpful marker: only the author of an advice post, one per reply.
+- [x] Mood-word service and pages; hashtag pages stay. Feed and search return the new post shape.
+- [x] Popular feed placeholder rule: posts from the last 48 hours ordered by replies times 3, plus saves times 2, plus Likes, ties newest first; Dislikes and Caps do not count. Record it in the business rules as the placeholder it is, to be replaced when the real rule is chosen.
 
 ### Phase 4. Safety and activity
 
-- [ ] `UserRelation` with mute and block. Apply it in feed, search, replies, activity, author profile and chat start; a block refuses messages both ways and hides the chat. Tests for each surface and that neither side is notified.
-- [ ] Activity read model: replies to your posts, Helpful marks on your replies and grouped Likes, newest first, with `activitySeenAt` and a count endpoint. Dislikes and Caps never appear. Tests for grouping, blocked people and deleted posts.
-- [ ] Socket events that update the bell count (reuse the shared authenticated socket).
+- [x] `UserRelation` with mute and block. Apply it in feed, search, replies, activity, author profile and chat start; a block refuses messages both ways and hides the chat. Tests for each surface and that neither side is notified.
+- [x] Activity read model: replies to your posts, Helpful marks on your replies and grouped Likes, newest first, with `activitySeenAt` and a count endpoint. Dislikes and Caps never appear. Tests for grouping, blocked people and deleted posts.
+- [x] Socket events that update the bell count (reuse the shared authenticated socket).
 
 ### Phase 5. Mobile foundation
 
