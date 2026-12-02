@@ -58,5 +58,5 @@ export function useTheme(): Ctx {
 /** Builds a StyleSheet once per theme. */
 export function useStyles<T>(factory: (c: Palette) => T): T {
   const { colors } = useTheme();
-  return useMemo(() => factory(colors), [colors]); // eslint-disable-line react-hooks/exhaustive-deps
+  return useMemo(() => factory(colors), [colors]);
 }

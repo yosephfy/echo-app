@@ -32,7 +32,7 @@ function WriteButton({ onPress }: { onPress: () => void }) {
   const remaining = opensAt ? Math.max(0, Math.ceil((opensAt - now) / 1000)) : 0;
   const state: "open" | "locked" | "unknown" = !data ? "unknown" : remaining > 0 ? "locked" : "open";
   const pct = state === "locked" ? Math.min(1, Math.max(0, 1 - remaining / DAY)) : 0;
-  useEffect(() => { if (opensAt && remaining === 0) void cooldown.refetch(); }, [remaining]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (opensAt && remaining === 0) void cooldown.refetch(); }, [remaining]);
 
   const label = state === "open" ? "Write" : state === "locked" ? `Write, locked. Opens in ${formatWait(remaining)}` : "Write, checking when you can post";
   return (

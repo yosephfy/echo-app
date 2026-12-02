@@ -48,7 +48,7 @@ export default function ChatThread({ navigation, route }: NativeStackScreenProps
     if (last && last.authorId !== me.id) {
       api.patch(`/chats/${id}/read`, { lastReadMessageId: last.id }).then(() => qc.invalidateQueries({ queryKey: ["chats"] })).catch(() => undefined);
     }
-  }, [server[0]?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [server[0]?.id]);
 
   async function deliver(msg: Local) {
     try {
