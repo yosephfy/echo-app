@@ -68,13 +68,13 @@ export default function ActivityScreen({ navigation }: NativeStackScreenProps<Ro
         : q.isError && !items.length ? <EmptyState error title="Couldn't load your activity" body="Check your connection and try again." action="Try again" onAction={() => q.refetch()} />
         : (
           <FlatList data={rows} keyExtractor={(r, i) => (r.kind === "section" ? `s-${r.title}` : r.item.id) + i}
-            ListHeaderComponent={offline ? <View style={{ padding: 16 }}><Banner text="You're offline. Showing what's saved on this device." /></View> : null}
+            ListHeaderComponent={offline ? <View style={{ padding: 16 }}><Banner text="You're offline. Showing what's saved on this device." /></View> : undefined}
             ListEmptyComponent={<EmptyState title="Nothing yet" body="When someone replies to you or likes your post, you will see it here." />}
             renderItem={({ item: r }) => r.kind === "section"
               ? <Text variant="section" style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4 }}>{r.title}</Text>
               : <Item item={r.item} onPress={() => navigation.navigate("PostDetail", { id: r.item.postId })} />}
             onEndReached={() => q.hasNextPage && q.fetchNextPage()}
-            ListFooterComponent={q.isFetchingNextPage ? <ActivityIndicator style={{ margin: 16 }} /> : null} />
+            ListFooterComponent={q.isFetchingNextPage ? <ActivityIndicator style={{ margin: 16 }} /> : undefined} />
         )}
     </Screen>
   );

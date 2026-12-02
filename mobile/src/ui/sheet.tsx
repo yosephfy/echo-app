@@ -59,7 +59,7 @@ export function ConfirmSheet({ visible, title, message, confirmLabel, cancelLabe
 }
 
 const styles = StyleSheet.create({
-  scrim: { ...StyleSheet.absoluteFillObject },
+  scrim: { ...StyleSheet.absoluteFill },
   anchor: { flex: 1, justifyContent: "flex-end" },
   sheet: { borderTopLeftRadius: 24, borderTopRightRadius: 24 },
   grab: { alignSelf: "center", width: 36, height: 4, borderRadius: 2, marginTop: 8 },

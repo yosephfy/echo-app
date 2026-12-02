@@ -37,7 +37,7 @@ export default function MessagesList() {
         : q.isError && !items.length ? <EmptyState error title="Couldn't load chats" body="Check your connection and try again." action="Try again" onAction={() => q.refetch()} />
         : (
           <FlatList data={items} keyExtractor={(c) => c.id}
-            ListHeaderComponent={offline ? <View style={{ padding: 16 }}><Banner text="You're offline. Showing chats saved on this device." /></View> : null}
+            ListHeaderComponent={offline ? <View style={{ padding: 16 }}><Banner text="You're offline. Showing chats saved on this device." /></View> : undefined}
             ListEmptyComponent={<EmptyState title="No conversations yet" body="Start a chat from someone's profile, or write a message to a person you find." action="New message" onAction={() => navigation.navigate("NewChat")} />}
             renderItem={({ item }) => (
               <Pressable accessibilityRole="button" onPress={() => navigation.navigate("ChatThread", { id: item.id, peerId: item.peer?.id, peerHandle: item.peer?.handle, peerAvatarId: item.peer?.avatarId })}

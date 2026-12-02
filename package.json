@@ -51,5 +51,9 @@
     "prettier": "^3.5.3"
   },
   "dependencies": {},
-  "resolutions": {}
+  "resolutions": {},
+  "overrides": {
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
+  }
 }

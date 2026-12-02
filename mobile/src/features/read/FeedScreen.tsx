@@ -54,8 +54,8 @@ export function PostList({ query, empty, header }: { query: UseInfiniteQueryResu
         ListEmptyComponent={<>{empty}</>}
         renderItem={({ item }) => <PostCard {...props(item, (images, index) => setGallery({ images, index }))} />}
         onEndReachedThreshold={0.6} onEndReached={() => query.hasNextPage && !query.isFetchingNextPage && query.fetchNextPage()}
-        ListFooterComponent={query.isFetchingNextPage ? <ActivityIndicator style={{ margin: 16 }} /> : null}
-        refreshControl={<RefreshControl refreshing={query.isRefetching && !query.isFetchingNextPage} onRefresh={() => query.refetch()} />} />
+        ListFooterComponent={query.isFetchingNextPage ? <ActivityIndicator style={{ margin: 16 }} /> : undefined}
+        refreshControl={<RefreshControl refreshing={query.isRefetching && !query.isFetchingNextPage} onRefresh={() => void query.refetch()} />} />
       {gallery ? <Gallery images={gallery.images} start={gallery.index} onClose={() => setGallery(null)} /> : null}
     </>
   );

@@ -85,7 +85,7 @@ export function CodeInput({ value, onChange, onComplete, state = "idle", autoFoc
   value: string; onChange: (v: string) => void; onComplete?: (v: string) => void; state?: "idle" | "error" | "ok"; autoFocus?: boolean;
 }) {
   const { colors } = useTheme();
-  const ref = useRef<TextInput>(null);
+  const ref = useRef<React.ComponentRef<typeof TextInput>>(null);
   const n = RULES.code.length;
   return (
     <Pressable onPress={() => ref.current?.focus()} accessibilityLabel={`${n}-digit code`} style={{ alignItems: "center" }}>
