@@ -60,11 +60,11 @@
       "updated": "2026-12-03"
     },
     "Messages.List": {
-      "status": "Approved",
+      "status": "Shipped",
       "files": [
         "mobile/src/features/messages/MessagesList.tsx"
       ],
-      "updated": "2026-12-01"
+      "updated": "2026-12-03"
     },
     "Messages.NewChat": {
       "status": "Shipped",

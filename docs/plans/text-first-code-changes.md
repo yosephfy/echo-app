@@ -271,7 +271,7 @@ Each item: build to the board in both themes, delete the old screen and hooks it
 - [x] Run each board's parity check in light against the running app (`ui-boards/parity.md`). This plan covers the light theme only; the dark theme is checked in a later plan.
 - [ ] (backend deployed to dev, staging and production; the sign-up smoke test waits for `RESEND_API_KEY`) Deploy in order. After the owner's confirmation: merge into `dev`, wipe the Railway development database and bucket (already allowed; check the target is the development environment first), run `prisma migrate deploy`, deploy, and smoke-test with disposable accounts that are deleted afterward. Then a pull request `dev` to `staging` and the same checks there, then `staging` to `main` and the same checks in production. Each step waits for the previous one to pass.
 - [ ] Mark each board Shipped (status, strip, label and title together) once every reachable state matches in light on the staging build.
-  - 28 boards are Shipped. The owner accepted the light checks against the local backend on the same commit, plus the signed-out screens checked on the staging build (a staging account needs a real emailed code). Still Approved: Messages.PhotoViewer (not reached) and Messages.List (its offline board leaves out the search field the app keeps).
+  - 28 boards are Shipped. The owner accepted the light checks against the local backend on the same commit, plus the signed-out screens checked on the staging build (a staging account needs a real emailed code). Messages.List followed after the owner approved redrawing its offline state with the search field (the app now also dims the new-chat button offline, as the board draws it). Still Approved: Messages.PhotoViewer (not reached).
 - [ ] Close out the docs (see Docs to update).
 
 ## Current checkpoint
@@ -300,7 +300,6 @@ Phase 0 baseline, recorded on `main` at `10e5942` with 36 uncommitted entries (2
   - The earlier sign-up failure was not an app bug: iOS offered its strong-password sheet, which Maestro cannot see. The flows now run with AutoFill Passwords off on the test simulator.
   - Offline (backend stopped, `offline-a.yaml` then `offline-b.yaml`): the app now counts itself offline when the server can't be reached and back online on the next answer (it checks every 10 seconds and refreshes the screen). Read.Feed, Read.PostDetail ("Reconnect to reply"), Activity.List, Profile.Author, Explore.Search ("Reconnect to search"), Messages.List, Messages.Thread ("Reconnect to send messages"), You.Profile, You.Saved, Write.Composer (draft kept, Publish and photos off) and Nav.WriteButton ("Checking when you can post…") match their offline boards. Fixed on the way: opening the app offline kept the session without a profile and the You tab crashed; the last profile is now kept on the device with the session.
     - Known gap: "saved on this device" means what the app loaded since it was opened. Lists are not kept across a restart; opened offline, a screen with nothing loaded shows its error state.
-    - The Messages.List offline board leaves out the search field; the app keeps it because search still works on the saved chats.
   - Not reached in light mode: Messages.PhotoViewer, and the loading and server-error states of every screen (they last too short or need a failing server).
 
 ## Verification
