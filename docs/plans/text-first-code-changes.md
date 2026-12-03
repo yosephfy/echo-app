@@ -291,21 +291,11 @@ Phase 0 baseline, recorded on `main` at `10e5942` with 36 uncommitted entries (2
 
 - Light-mode parity on the iOS 27 simulator (Expo SDK 58), run with the Maestro flows in `mobile/.maestro/parity/` against the seeded local backend. Fixed along the way: the message box in a conversation sat behind the keyboard, and the seed wrote posts without hashtag rows, so Explore listed no hashtags. No board is Shipped yet.
   - Match the board: Auth.Welcome, Auth.ForgotPassword (email and code steps), Read.DeletePost, Read.DeleteReply, Safety.Block, Settings.Home, Settings.Blocked (empty), Activity.List, Messages.NewChat, Nav.WriteButton (open and locked ring).
-  - Differ from the board (owner to decide: fix the app, or fix the board):
-    - Post cards and post detail: the post text and the reaction row are smaller than on the board.
-    - Read.ReportPost: the menu has dividers; the form has a centered title and back arrow instead of a left title with Close, and its hint sits under the field.
-    - Profile.Author: Message is left-aligned (board: centered); "Words they use" sits above the chips (board: inline).
-    - Explore.Search: no Explore title; outlined search field with a different placeholder order; the first screen shows mood chips and hashtags instead of the board's trending-hashtag list with counts and a help line.
-    - Messages.List: no search field; the header has a "New message" button instead of +.
-    - Messages.Thread: the header has no avatar and uses the serif title; the photo button is a camera icon; "No messages yet" sits at the bottom instead of the top.
-    - You.Profile: the avatar badge is "…" instead of a pencil, and the bio has no pencil. You.Saved: extra ripple icon, different line ("your saved posts"), and the next-post banner still shows.
-    - Write.Composer: back arrow and centered title instead of "Write" with Close; an outlined box with "What's on your mind?" instead of the serif prompt; intent chips without radio circles; a photo tile instead of the dashed "+ Add photos" bar; no mood counter or footer help text.
-    - Nav.WriteButton, tapped while locked: the tab bar is replaced by "Read posts" and "Reminder on" buttons; the board keeps the tab bar.
-    - Settings.Password: title "Change password", button "Save password", no new-password placeholder, extra "10 needed".
-    - Settings.DeleteAccount: the app asks in two steps with Continue; the board puts the password on the first screen with "Delete my account".
-    - Settings.Help and Settings.About: the app's text differs from the boards.
-    - Auth.SignIn: "New to Echo? Create an account" sits under Forgot password instead of at the bottom. Auth.SignUp: no "Already have an account? Sign in"; extra "10 needed".
-    - iOS password autofill: the Save Password prompt and strong-password fill cleared the sign-up password, after which the bottom bar stayed raised. Needs a closer look.
+  - Fixed to match the boards (the owner chose the boards every time): post cards (22pt reaction icons, 14pt counts, 18pt padding, shadow, bordered mood chip), Write.Composer, Explore.Search, Messages.List (search, + button, day-aware times), Messages.Thread (avatar header, day headings, bubble shape, photo icon, empty state at the top), Read.ReportPost (left title with Close, hint under the label), the menu sheet (no dividers), Profile.Author, You.Profile and You.Saved, Settings.Password, Settings.DeleteAccount (one screen with the password), Settings.Help and Settings.About text, Auth.SignIn and Auth.SignUp links. The parity flows pass on these screens.
+  - Still different:
+    - People's words look lighter and narrower than on the boards. The boards use Fraunces at its text optical size; the app bundles the display cut from `@expo-google-fonts/fraunces`. Matching needs the text-size Fraunces files.
+    - Two boards disagree: Nav.WriteButton "Tapped while locked" keeps the tab bar, while Write.Composer "Cooldown" shows "Read posts" and "Remind me" buttons. The app follows Write.Composer.
+    - iOS password autofill can clear the sign-up password and leave the bottom bar raised, so the sign-up flow fails at "email already used". Not reproduced by hand yet.
   - Not reached in light mode: Auth.VerifyEmail, Auth.Notices, Onboarding.Profile (both need an emailed code), Messages.PhotoViewer, and the loading, error and offline states of every screen.
 
 ## Verification

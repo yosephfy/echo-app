@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import React, { useState } from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 import { api, ApiError, errorText } from "../../api/client";
 import { useAuthorPosts, useAuthorProfile } from "../../api/queries";
 import type { RootParams } from "../../app/types";
@@ -14,7 +14,7 @@ import { Icon } from "../../ui/icons";
 import { Screen, TopBar } from "../../ui/layout";
 import { Text } from "../../ui/text";
 import { useTheme } from "../../ui/theme";
-import { radius } from "../../ui/tokens";
+import { MoodChip } from "../../ui/post";
 import { PostList } from "../read/FeedScreen";
 import { SafetySheets, useRelationMutations } from "../safety/relations";
 
@@ -48,27 +48,22 @@ export default function AuthorProfile({ navigation, route }: NativeStackScreenPr
   }
 
   const header = !p ? <View style={{ alignItems: "center", gap: 12 }}><Skeleton width={88} height={88} round /><Skeleton width={140} height={20} /></View> : (
-    <View style={{ alignItems: "center", gap: 10 }}>
+    <View style={{ alignItems: "center", gap: 8, paddingHorizontal: 16, paddingBottom: 8 }}>
       {p.relation === "BLOCK" ? <Banner style={{ alignSelf: "stretch" }} text={`You blocked ${p.handle}. Their posts are hidden and neither of you can message the other.`} /> : null}
-      <Avatar id={p.avatarId} size={88} />
-      <Text variant="title" style={{ fontSize: 26 }}>{p.handle}</Text>
+      <Avatar id={p.avatarId} size={96} />
+      <Text variant="title" style={{ fontSize: 28, lineHeight: 32 }}>{p.handle}</Text>
       <Text tone="muted">Joined {joinedMonth(p.joinedAt)}</Text>
-      {p.bio ? <Text style={{ textAlign: "center" }}>{p.bio}</Text> : null}
+      {p.bio ? <Text tone="muted" style={{ fontSize: 15, textAlign: "center", maxWidth: 300 }}>{p.bio}</Text> : null}
       {p.moodWords.length ? (
-        <View style={{ alignItems: "center", gap: 6 }}>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, alignItems: "center", justifyContent: "center" }}>
           <Text variant="caption">Words they use</Text>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, justifyContent: "center" }}>
-            {p.moodWords.map((w) => (
-              <Pressable key={w} accessibilityRole="button" onPress={() => navigation.navigate("Topic", { kind: "mood", value: w })}
-                style={{ backgroundColor: colors.sunk, borderRadius: radius.full, paddingHorizontal: 12, paddingVertical: 5 }}><Text variant="label">{w}</Text></Pressable>
-            ))}
-          </View>
+          {p.moodWords.map((w) => <MoodChip key={w} word={w} onPress={() => navigation.navigate("Topic", { kind: "mood", value: w })} />)}
         </View>
       ) : null}
       {p.id !== me?.id ? (
         p.relation === "BLOCK"
-          ? <Button label="Unblock" loading={clear.isPending} onPress={() => clear.mutate({ user: p, kind: "BLOCK" }, { onSuccess: () => void qc.invalidateQueries() })} />
-          : <Button label="Message" variant="primary" loading={opening} onPress={message} />
+          ? <Button label="Unblock" style={{ alignSelf: "center" }} loading={clear.isPending} onPress={() => clear.mutate({ user: p, kind: "BLOCK" }, { onSuccess: () => void qc.invalidateQueries() })} />
+          : <Button label="Message" variant="primary" style={{ alignSelf: "center" }} loading={opening} onPress={message} />
       ) : null}
       {p.relation === "MUTE" ? <Text variant="caption">Their posts are hidden from you.</Text> : null}
       {error ? <Banner tone="error" text={error} style={{ alignSelf: "stretch" }} /> : null}

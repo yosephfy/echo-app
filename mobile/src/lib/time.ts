@@ -36,3 +36,24 @@ export function clockTime(date: Date) {
 export function joinedMonth(iso: string) {
   return new Date(iso).toLocaleDateString(undefined, { month: "long" });
 }
+
+/** Chat list time: the clock today, "Yesterday", the weekday within a week, then "12 Nov". */
+export function chatTime(iso: string, now = new Date()) {
+  const d = new Date(iso);
+  const day = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const days = Math.round((day(now) - day(d)) / 86_400_000);
+  if (days <= 0) return clockTime(d);
+  if (days === 1) return "Yesterday";
+  if (days < 7) return d.toLocaleDateString(undefined, { weekday: "short" });
+  return d.toLocaleDateString(undefined, { day: "numeric", month: "short" });
+}
+
+/** Day heading in a conversation: "Today", "Yesterday", then the date. */
+export function dayLabel(iso: string, now = new Date()) {
+  const d = new Date(iso);
+  const day = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const days = Math.round((day(now) - day(d)) / 86_400_000);
+  if (days <= 0) return "Today";
+  if (days === 1) return "Yesterday";
+  return d.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
+}

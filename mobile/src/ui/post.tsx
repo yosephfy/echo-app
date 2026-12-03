@@ -29,7 +29,7 @@ export function IntentLabel({ intent }: { intent: Intent }) {
 export function MoodChip({ word, onPress }: { word: string; onPress?: () => void }) {
   const { colors } = useTheme();
   const body = (
-    <View style={{ alignSelf: "flex-start", backgroundColor: colors.sunk, borderRadius: radius.full, paddingHorizontal: 12, paddingVertical: 5 }}>
+    <View style={{ alignSelf: "flex-start", height: 26, justifyContent: "center", backgroundColor: colors.sunk, borderWidth: 1, borderColor: colors.lineStrong, borderRadius: radius.full, paddingHorizontal: 11 }}>
       <Text variant="label">{word}</Text>
     </View>
   );
@@ -87,8 +87,8 @@ function Count({ icon, count, active, tone, onPress, label }: {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`${label}${count !== undefined ? `, ${count}` : ""}`} accessibilityState={{ selected: !!active }}
       onPress={onPress} hitSlop={6} style={styles.count}>
-      <Icon name={icon} size={20} color={color} fill={active && (icon === "like" || icon === "dislike") ? color : undefined} />
-      {count !== undefined ? <Text variant="label" style={{ color, fontVariant: ["tabular-nums"] }}>{count}</Text> : null}
+      <Icon name={icon} size={22} color={color} fill={active && (icon === "like" || icon === "dislike") ? color : undefined} />
+      {count !== undefined ? <Text variant="label" style={{ color, fontSize: 14, fontVariant: ["tabular-nums"] }}>{count}</Text> : null}
     </Pressable>
   );
 }
@@ -116,7 +116,7 @@ export function PostCard({ post, actions, onPress, onAuthor, onTag, onMood, onPh
 }) {
   const { colors } = useTheme();
   return (
-    <View style={[styles.card, { backgroundColor: colors.raised, borderColor: colors.line }, flat && { borderWidth: 0, backgroundColor: "transparent", padding: 0 }]}>
+    <View style={[styles.card, { backgroundColor: colors.raised, borderColor: colors.line, boxShadow: colors.sh2 }, flat && { borderWidth: 0, backgroundColor: "transparent", padding: 0, boxShadow: undefined }]}>
       <View style={styles.head}>
         <Pressable accessibilityRole="button" accessibilityLabel={`${post.author.handle}'s profile`} onPress={onAuthor} style={styles.who}>
           <Avatar id={post.author.avatarId} size={40} />
@@ -174,10 +174,10 @@ export function Gallery({ images, start, onClose }: { images: PostImage[]; start
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: radius.lg, borderWidth: 1, padding: 16, gap: 12 },
+  card: { borderRadius: radius.lg, borderWidth: 1, padding: 18, gap: 12 },
   head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
   who: { flexDirection: "row", alignItems: "center", gap: 10, flexShrink: 1 },
   actions: { flexDirection: "row", alignItems: "center", gap: 18, minHeight: 36 },
-  count: { flexDirection: "row", alignItems: "center", gap: 5, minHeight: 36 },
+  count: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44 },
   galleryBar: { position: "absolute", zIndex: 2, top: 0, left: 0, right: 0, flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 20, paddingTop: 8 },
 });

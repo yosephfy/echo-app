@@ -27,6 +27,8 @@ const P: Record<string, string> = {
   mute: "M4 10v4h4l5 4V6l-5 4zM17 9l4 6M21 9l-4 6",
   block: "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM6.5 6.5l11 11",
   dice: "M5 5h14v14H5z",
+  image: "m5 17 5-4 4 3 3-2 3 2",
+  pencil: "M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4",
   gear: "M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4",
 };
 
@@ -68,6 +70,12 @@ export function Icon({ name, size = 24, color = "#000", strokeWidth = 1.8, fill 
           <Circle cx="9" cy="9" r="1.1" fill={color} />
           <Circle cx="15" cy="15" r="1.1" fill={color} />
           <Circle cx="12" cy="12" r="1.1" fill={color} />
+        </>
+      ) : name === "image" ? (
+        <>
+          <Rect x="4" y="5" width="16" height="14" rx="2" {...common} />
+          <Circle cx="9" cy="10" r="1.6" {...common} />
+          <Path d={P.image} {...common} />
         </>
       ) : name === "gear" ? (
         <>

@@ -1,16 +1,10 @@
-# Settings home at rest, the filled composer, then a publish so the Write button shows its locked ring.
+# The filled composer, then a publish so the Write button shows its locked ring.
 appId: com.yosephmas.echoapp
 ---
 - runFlow: ../sign-in.yaml
-- tapOn: "You"
-- tapOn: "Settings"
-- extendedWaitUntil: { visible: "SIGN-IN|Sign-in", timeout: 10000 }
-- waitForAnimationToEnd
-- takeScreenshot: Settings.Home--default
-- tapOn: "Back"
 - tapOn: "Write"
-- extendedWaitUntil: { visible: "What's on your mind\\?", timeout: 10000 }
-- tapOn: "What's on your mind\\?"
+- extendedWaitUntil: { visible: { id: "composer-text" }, timeout: 10000 }
+- tapOn: { id: "composer-text" }
 - inputText: "Walked to the river before work. It helped."
 - tapOn: "One word, like restless"
 - inputText: "calm"
