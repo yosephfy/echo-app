@@ -2,62 +2,62 @@
   "version": 1,
   "boards": {
     "Activity.List": {
-      "status": "Approved",
+      "status": "Shipped",
       "files": [
         "mobile/src/features/activity/**"
       ],
-      "updated": "2026-12-01"
+      "updated": "2026-12-03"
     },
     "Auth.ForgotPassword": {
-      "status": "Approved",
+      "status": "Shipped",
       "files": [
         "mobile/src/features/auth/ForgotPassword.tsx"
       ],
-      "updated": "2026-12-01"
+      "updated": "2026-12-03"
     },
     "Auth.Notices": {
-      "status": "Approved",
+      "status": "Shipped",
       "files": [
         "mobile/src/features/auth/Welcome.tsx",
         "mobile/src/features/auth/SignIn.tsx",
         "mobile/src/lib/auth.ts"
       ],
-      "updated": "2026-12-01"
+      "updated": "2026-12-03"
     },
     "Auth.SignIn": {
-      "status": "Approved",
+      "status": "Shipped",
       "files": [
         "mobile/src/features/auth/SignIn.tsx"
       ],
-      "updated": "2026-12-01"
+      "updated": "2026-12-03"
     },
     "Auth.SignUp": {
-      "status": "Approved",
+      "status": "Shipped",
       "files": [
         "mobile/src/features/auth/SignUp.tsx"
       ],
-      "updated": "2026-12-01"
+      "updated": "2026-12-03"
     },
     "Auth.VerifyEmail": {
-      "status": "Approved",
+      "status": "Shipped",
       "files": [
         "mobile/src/features/auth/VerifyEmail.tsx"
       ],
-      "updated": "2026-12-01"
+      "updated": "2026-12-03"
     },
     "Auth.Welcome": {
-      "status": "Approved",
+      "status": "Shipped",
       "files": [
         "mobile/src/features/auth/Welcome.tsx"
       ],
-      "updated": "2026-12-01"
+      "updated": "2026-12-03"
     },
     "Explore.Search": {
-      "status": "Approved",
+      "status": "Shipped",
       "files": [
         "mobile/src/features/explore/**"
       ],
-      "updated": "2026-12-01"
+      "updated": "2026-12-03"
     },
     "Messages.List": {
       "status": "Approved",
@@ -67,11 +67,11 @@
       "updated": "2026-12-01"
     },
     "Messages.NewChat": {
-      "status": "Approved",
+      "status": "Shipped",
       "files": [
         "mobile/src/features/messages/NewChat.tsx"
       ],
-      "updated": "2026-12-01"
+      "updated": "2026-12-03"
     },
     "Messages.PhotoViewer": {
       "status": "Approved",
@@ -81,14 +81,14 @@
       "updated": "2026-12-01"
     },
     "Messages.Thread": {
-      "status": "Approved",
+      "status": "Shipped",
       "files": [
         "mobile/src/features/messages/ChatThread.tsx"
       ],
-      "updated": "2026-12-01"
+      "updated": "2026-12-03"
     },
     "Nav.WriteButton": {
-      "status": "Approved",
+      "status": "Shipped",
       "files": [
         "mobile/src/app/TabBar.tsx",
         "mobile/src/features/write/Composer.tsx"
@@ -96,126 +96,126 @@
       "updated": "2026-12-03"
     },
     "Onboarding.Profile": {
-      "status": "Approved",
+      "status": "Shipped",
       "files": [
         "mobile/src/features/onboarding/Onboarding.tsx"
       ],
-      "updated": "2026-12-01"
+      "updated": "2026-12-03"
     },
     "Profile.Author": {
-      "status": "Approved",
+      "status": "Shipped",
       "files": [
         "mobile/src/features/profile/**"
       ],
-      "updated": "2026-12-01"
+      "updated": "2026-12-03"
     },
     "Read.DeletePost": {
-      "status": "Approved",
+      "status": "Shipped",
       "files": [
         "mobile/src/features/read/PostDetail.tsx"
       ],
-      "updated": "2026-12-01"
+      "updated": "2026-12-03"
     },
     "Read.DeleteReply": {
-      "status": "Approved",
+      "status": "Shipped",
       "files": [
         "mobile/src/features/read/PostDetail.tsx"
       ],
-      "updated": "2026-12-01"
+      "updated": "2026-12-03"
     },
     "Read.Feed": {
-      "status": "Approved",
+      "status": "Shipped",
       "files": [
         "mobile/src/features/read/FeedScreen.tsx",
         "mobile/src/ui/post.tsx"
       ],
-      "updated": "2026-12-01"
+      "updated": "2026-12-03"
     },
     "Read.PostDetail": {
-      "status": "Approved",
+      "status": "Shipped",
       "files": [
         "mobile/src/features/read/PostDetail.tsx"
       ],
-      "updated": "2026-12-01"
+      "updated": "2026-12-03"
     },
     "Read.ReportPost": {
-      "status": "Approved",
+      "status": "Shipped",
       "files": [
         "mobile/src/features/read/ReportScreen.tsx"
       ],
-      "updated": "2026-12-01"
+      "updated": "2026-12-03"
     },
     "Safety.Block": {
-      "status": "Approved",
+      "status": "Shipped",
       "files": [
         "mobile/src/features/safety/**"
       ],
-      "updated": "2026-12-01"
+      "updated": "2026-12-03"
     },
     "Settings.About": {
-      "status": "Approved",
+      "status": "Shipped",
       "files": [
         "mobile/src/features/settings/DocScreen.tsx",
         "mobile/src/features/settings/content.ts"
       ],
-      "updated": "2026-12-01"
+      "updated": "2026-12-03"
     },
     "Settings.Blocked": {
-      "status": "Approved",
+      "status": "Shipped",
       "files": [
         "mobile/src/features/settings/Blocked.tsx"
       ],
-      "updated": "2026-12-01"
+      "updated": "2026-12-03"
     },
     "Settings.DeleteAccount": {
-      "status": "Approved",
+      "status": "Shipped",
       "files": [
         "mobile/src/features/settings/DeleteAccount.tsx"
       ],
-      "updated": "2026-12-01"
+      "updated": "2026-12-03"
     },
     "Settings.Help": {
-      "status": "Approved",
+      "status": "Shipped",
       "files": [
         "mobile/src/features/settings/DocScreen.tsx",
         "mobile/src/features/settings/content.ts"
       ],
-      "updated": "2026-12-01"
+      "updated": "2026-12-03"
     },
     "Settings.Home": {
-      "status": "Approved",
+      "status": "Shipped",
       "files": [
         "mobile/src/features/settings/SettingsHome.tsx"
       ],
-      "updated": "2026-12-01"
+      "updated": "2026-12-03"
     },
     "Settings.Password": {
-      "status": "Approved",
+      "status": "Shipped",
       "files": [
         "mobile/src/features/settings/PasswordScreen.tsx"
       ],
-      "updated": "2026-12-01"
+      "updated": "2026-12-03"
     },
     "Write.Composer": {
-      "status": "Approved",
+      "status": "Shipped",
       "files": [
         "mobile/src/features/write/**"
       ],
-      "updated": "2026-12-01"
+      "updated": "2026-12-03"
     },
     "You.Profile": {
-      "status": "Approved",
+      "status": "Shipped",
       "files": [
         "mobile/src/features/you/YouScreen.tsx"
       ],
-      "updated": "2026-12-01"
+      "updated": "2026-12-03"
     },
     "You.Saved": {
-      "status": "Approved",
+      "status": "Shipped",
       "files": [
         "mobile/src/features/you/YouScreen.tsx"
       ],
-      "updated": "2026-12-01"
+      "updated": "2026-12-03"
     }
   }
 }
