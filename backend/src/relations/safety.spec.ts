@@ -31,7 +31,7 @@ describe('mute and block', () => {
     expect((await ctx.http().get(`/posts/${pc.id}/replies`).set(c.auth)).body.items).toHaveLength(1);
   });
 
-  it('block hides both sides’ posts, profiles and search results from each other', async () => {
+  it('block hides both sides’ posts and search results; the blocked person can’t see the blocker’s profile', async () => {
     const a = await signup(ctx);
     const b = await signup(ctx);
     const pa = (await post(ctx, a)).body;
@@ -41,7 +41,10 @@ describe('mute and block', () => {
     await ctx.http().get(`/posts/${pa.id}`).set(b.auth).expect(404);
     expect(await ids(b, '/posts/feed')).toEqual([pb.id]);
     await ctx.http().get(`/users/by-handle/${a.user.handle}`).set(b.auth).expect(404);
-    await ctx.http().get(`/users/by-handle/${b.user.handle}`).set(a.auth).expect(404);
+    // The one who blocked sees only the name card, to unblock: no mood words, no posts.
+    const card = (await ctx.http().get(`/users/by-handle/${b.user.handle}`).set(a.auth).expect(200)).body;
+    expect(card).toMatchObject({ handle: b.user.handle, relation: 'BLOCK', moodWords: [] });
+    expect((await ctx.http().get(`/posts/by-handle/${b.user.handle}`).set(a.auth)).body.items ?? []).toHaveLength(0);
     expect((await ctx.http().get('/search').query({ q: 'a' }).set(b.auth)).body.posts.map((p: any) => p.id)).not.toContain(pa.id);
   });
 

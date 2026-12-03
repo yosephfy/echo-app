@@ -194,16 +194,6 @@ export class UsersService {
   async authorProfile(viewerId: string, handle: string) {
     const u = await this.prisma.user.findUnique({ where: { handle } });
     if (!u?.active) throw new NotFoundException('This profile isn’t available');
-    if (u.id !== viewerId && (await this.blockedIds(viewerId)).includes(u.id)) {
-      throw new NotFoundException('This profile isn’t available');
-    }
-    const words = await this.prisma.post.groupBy({
-      by: ['mood'],
-      where: { authorId: u.id, deletedAt: null },
-      _count: { _all: true },
-      orderBy: [{ _count: { mood: 'desc' } }, { mood: 'asc' }],
-      take: 5,
-    });
     const relation =
       u.id === viewerId
         ? null
@@ -211,12 +201,21 @@ export class UsersService {
             where: { actorId_targetId: { actorId: viewerId, targetId: u.id } },
             select: { kind: true },
           });
+    // Someone who blocked you can't be seen. Someone you blocked shows only their name card, so you can unblock.
+    if (u.id !== viewerId && relation?.kind !== 'BLOCK' && (await this.blockedIds(viewerId)).includes(u.id)) {
+      throw new NotFoundException('This profile isn’t available');
+    }
+    const card = { id: u.id, handle: u.handle, avatarId: u.avatarId, bio: u.bio, joinedAt: u.createdAt };
+    if (relation?.kind === 'BLOCK') return { ...card, moodWords: [], relation: 'BLOCK' as const };
+    const words = await this.prisma.post.groupBy({
+      by: ['mood'],
+      where: { authorId: u.id, deletedAt: null },
+      _count: { _all: true },
+      orderBy: [{ _count: { mood: 'desc' } }, { mood: 'asc' }],
+      take: 5,
+    });
     return {
-      id: u.id,
-      handle: u.handle,
-      avatarId: u.avatarId,
-      bio: u.bio,
-      joinedAt: u.createdAt,
+      ...card,
       moodWords: words.map((w) => w.mood),
       relation: relation?.kind ?? null,
     };
