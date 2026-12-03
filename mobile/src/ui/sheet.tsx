@@ -25,15 +25,16 @@ export function MenuSheet({ visible, onClose, items }: {
   visible: boolean; onClose: () => void;
   items: { label: string; onPress: () => void; danger?: boolean }[];
 }) {
-  const { colors } = useTheme();
   return (
     <Sheet visible={visible} onClose={onClose}>
+      <View>
       {items.map((it) => (
         <Pressable key={it.label} accessibilityRole="button" onPress={() => { onClose(); it.onPress(); }}
-          style={{ minHeight: 48, justifyContent: "center", borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line }}>
-          <Text variant="bodyStrong" tone={it.danger ? "error" : "ink"}>{it.label}</Text>
+          style={({ pressed }) => ({ minHeight: 44, justifyContent: "center", opacity: pressed ? 0.6 : 1 })}>
+          <Text variant="body" tone={it.danger ? "error" : "ink"}>{it.label}</Text>
         </Pressable>
       ))}
+      </View>
       <Button label="Cancel" variant="ghost" block onPress={onClose} />
     </Sheet>
   );
@@ -59,7 +60,7 @@ export function ConfirmSheet({ visible, title, message, confirmLabel, cancelLabe
 }
 
 const styles = StyleSheet.create({
-  scrim: { ...StyleSheet.absoluteFillObject },
+  scrim: { ...StyleSheet.absoluteFill },
   anchor: { flex: 1, justifyContent: "flex-end" },
   sheet: { borderTopLeftRadius: 24, borderTopRightRadius: 24 },
   grab: { alignSelf: "center", width: 36, height: 4, borderRadius: 2, marginTop: 8 },

@@ -1,5 +1,6 @@
 import React from "react";
 import { ActivityIndicator, Pressable, StyleSheet, View, ViewStyle } from "react-native";
+import { Icon, IconName } from "./icons";
 import { Text } from "./text";
 import { useTheme } from "./theme";
 import { font, radius } from "./tokens";
@@ -14,9 +15,10 @@ type Props = {
   block?: boolean;
   style?: ViewStyle;
   testID?: string;
+  icon?: IconName;
 };
 
-export function Button({ label, onPress, variant = "secondary", size = "md", disabled, loading, block, style, testID }: Props) {
+export function Button({ label, onPress, variant = "secondary", size = "md", disabled, loading, block, style, testID, icon }: Props) {
   const { colors } = useTheme();
   const off = disabled || loading;
   const bg =
@@ -46,16 +48,19 @@ export function Button({ label, onPress, variant = "secondary", size = "md", dis
       {loading ? (
         <ActivityIndicator color={colors.ink2} />
       ) : (
-        <Text style={{ fontFamily: font.sansSemi, fontSize: size === "sm" ? 14 : 16, color: off ? colors.ink2 : fg }}>{label}</Text>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          {icon ? <Icon name={icon} size={20} color={off ? colors.ink2 : fg} /> : null}
+          <Text style={{ fontFamily: font.sansSemi, fontSize: size === "sm" ? 14 : 16, color: off ? colors.ink2 : fg }}>{label}</Text>
+        </View>
       )}
     </Pressable>
   );
 }
 
-export function IconButton({ children, onPress, label, size = 44 }: { children: React.ReactNode; onPress?: () => void; label: string; size?: number }) {
+export function IconButton({ children, onPress, label, size = 44, disabled }: { children: React.ReactNode; onPress?: () => void; label: string; size?: number; disabled?: boolean }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={4}
-      style={({ pressed }) => ({ width: size, height: size, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.6 : 1 })}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress} hitSlop={4}
+      style={({ pressed }) => ({ width: size, height: size, alignItems: "center", justifyContent: "center", opacity: disabled ? 0.4 : pressed ? 0.6 : 1 })}>
       <View>{children}</View>
     </Pressable>
   );

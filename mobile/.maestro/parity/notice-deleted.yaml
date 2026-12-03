@@ -1,0 +1,25 @@
+# Auth.Notices, account deleted: june@example.com deletes their own account.
+appId: com.yosephmas.echoapp
+---
+- runFlow: ../common/open-app.yaml
+- tapOn: "Sign in"
+- tapOn: "you@example.com"
+- inputText: "june@example.com"
+- tapOn: "Your password"
+- inputText: "correct horse battery"
+- pressKey: Enter
+- tapOn: { id: "sign-in-submit" }
+- extendedWaitUntil: { visible: "Explore", timeout: 15000 }
+- tapOn: "You"
+- tapOn: "Settings"
+- waitForAnimationToEnd
+- scrollUntilVisible: { element: "Delete account.*", direction: DOWN }
+- tapOn: "Delete account.*"
+- tapOn: "Enter your password to continue"
+- inputText: "correct horse battery"
+- pressKey: Enter
+- tapOn: "Delete my account"
+- tapOn: "Delete account"
+- extendedWaitUntil: { visible: "Your account was deleted.*", timeout: 15000 }
+- waitForAnimationToEnd
+- takeScreenshot: Auth.Notices--account-deleted

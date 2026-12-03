@@ -188,7 +188,7 @@ Each phase ends with its checks passing and the docs for that phase updated in t
 - [x] Owner approves this plan. No open question blocks phase 1.
 - [x] Record a baseline (see Current checkpoint).
 - [x] Create three Railway environments, one per branch, each with its own Postgres, private bucket, backend service and variables (`DATABASE_URL`, `JWT_SECRET`, bucket variables, `RESEND_API_KEY`, `MAIL_FROM`). Each backend deploys from its branch. Check cost and the owner's agreement before creating the extra databases and buckets. Mobile has one environment file per target pointing at its backend.
-- [ ] Work on short-lived feature branches off `dev` and merge them by pull request. Backend phases 1 to 4 are one branch (`feat/backend-rebuild`) because they must land together; mobile foundation is another; each screen row after that is its own branch. Do not commit or push without the owner's request.
+- [x] Work on short-lived feature branches off `dev` and merge them by pull request. Backend phases 1 to 4 are one branch (`feat/backend-rebuild`) because they must land together; mobile foundation is another; each screen row after that is its own branch. Do not commit or push without the owner's request.
 
 ### Phase 1. Backend foundations
 
@@ -268,9 +268,9 @@ Each item: build to the board in both themes, delete the old screen and hooks it
 ### Phase 8. Verify and release
 
 - [ ] Run every check below. Fix or record each failure honestly.
-- [ ] Run each board's parity check in light and dark against the running app, including the largest text size on text-heavy screens (`ui-boards/parity.md`).
+- [ ] Run each board's parity check in light against the running app (`ui-boards/parity.md`). This plan covers the light theme only; the dark theme is checked in a later plan.
 - [ ] (backend deployed to dev, staging and production; the sign-up smoke test waits for `RESEND_API_KEY`) Deploy in order. After the owner's confirmation: merge into `dev`, wipe the Railway development database and bucket (already allowed; check the target is the development environment first), run `prisma migrate deploy`, deploy, and smoke-test with disposable accounts that are deleted afterward. Then a pull request `dev` to `staging` and the same checks there, then `staging` to `main` and the same checks in production. Each step waits for the previous one to pass.
-- [ ] Mark each board Shipped (status, strip, label and title together) once it passes on the staging build.
+- [ ] Mark each board Shipped (status, strip, label and title together) once every reachable state matches in light on the staging build.
 - [ ] Close out the docs (see Docs to update).
 
 ## Current checkpoint
@@ -278,7 +278,7 @@ Each item: build to the board in both themes, delete the old screen and hooks it
 Phase 0 baseline, recorded on `main` at `10e5942` with 36 uncommitted entries (27 deleted legacy files, 3 modified, 6 untracked: `.claude/`, `AGENTS.md`, `CLAUDE.md`, `ui-boards/`, and the two new plans).
 
 - Passing: `npm ci --dry-run` (lockfile consistent), backend build, mobile typecheck, 6 backend suites with 26 tests, `docs-check`.
-- Broken before any work: root `npm run lint` fails because the repo has an `.eslintrc.js` and ESLint 9 expects a flat config. Fixing it is part of Phase 1's `npm ci` and lint check.
+- Broken before any work: root `npm run lint` failed because ESLint 9 needs a flat config; fixed with a root `eslint.config.mjs`.
 - Coverage: the 26 tests are repository-mocked unit tests; there is no Postgres integration test yet and no mobile test.
 - Machine: 18 GiB free on a 96%-full disk, which already stopped an Android native build once.
 - GitHub: `origin` is `yosephfy/echo-app` (public, admin rights). Only `main` is a working branch; `main` is not protected. Stale remote branches are left alone.
@@ -289,19 +289,34 @@ Phase 0 baseline, recorded on `main` at `10e5942` with 36 uncommitted entries (2
 - Branches: `dev`, `staging` and `main` exist and are protected (no deletion, no force-push, pull requests only). All new code is on `dev` only; `staging` and `main` still hold the old app, so Railway production (which deploys `main`) is untouched and still runs the old backend. Do not promote to `main` until its database is wiped, because the old database holds TypeORM tables that `prisma migrate deploy` will refuse.
 - Railway: the owner created the `dev` and `staging` environments. Each now has its own Postgres, its own private bucket (dev and staging; production keeps the original `echo-media-dev` bucket), its own `JWT_SECRET`, `MAIL_FROM`, and the pre-deploy command `npm --workspace=backend run deploy:db`. The new backend is deployed in order dev, staging, then production (`main`); each database was emptied once by the deploy script and the wipe variable is back to `false`. Smoke checks on all three passed: `/` returns 200, `/legal/terms` returns 200, a wrong login returns 401 and a short password returns the password-rule error, so the Prisma schema is live. Still missing: `RESEND_API_KEY` in every environment, so no code email can be sent and sign-up cannot finish on any of them yet; a full sign-up, post and photo smoke test, and the mobile builds pointed at each environment.
 
+- Light-mode parity on the iOS 27 simulator (Expo SDK 58), run with the Maestro flows in `mobile/.maestro/parity/` against the seeded local backend. Fixed along the way: the message box in a conversation sat behind the keyboard, and the seed wrote posts without hashtag rows, so Explore listed no hashtags. No board is Shipped yet.
+  - Match the board: Auth.Welcome, Auth.ForgotPassword (email and code steps), Read.DeletePost, Read.DeleteReply, Safety.Block, Settings.Home, Settings.Blocked (empty), Activity.List, Messages.NewChat, Nav.WriteButton (open and locked ring).
+  - Fixed to match the boards (the owner chose the boards every time): Fraunces now loads at text optical sizes (19 for people's words, 24 for titles) from `mobile/assets/fonts`, post detail text is 20, and hashtags take the size of the text around them; post cards (22pt reaction icons, 14pt counts, 18pt padding, shadow, bordered mood chip), Write.Composer, Explore.Search, Messages.List (search, + button, day-aware times), Messages.Thread (avatar header, day headings, bubble shape, photo icon, empty state at the top), Read.ReportPost (left title with Close, hint under the label), the menu sheet (no dividers), Profile.Author, You.Profile and You.Saved, Settings.Password, Settings.DeleteAccount (one screen with the password), Settings.Help and Settings.About text, Auth.SignIn and Auth.SignUp links. The parity flows pass on these screens.
+  - Still different:
+    - Two boards disagreed: Nav.WriteButton "Tapped while locked" kept the tab bar, while Write.Composer "Cooldown" shows "Read posts" and "Remind me". Write.Composer won; the owner approved redrawing Nav.WriteButton state 6 to match, and it is promoted on the App page (Approved). The app already matches it.
+  - Sign-up and the code: locally, `npm run dev` now prints each code in the backend log (never in production and never when Resend is set), so the parity flows reach Auth.VerifyEmail (code, checking, verified) and Onboarding.Profile. Both were rebuilt to their boards: a "Email verified" step, and onboarding with the rolled handle, "Roll a new handle", the avatar sheet and "Skip for now". Auth.Notices (account deleted, session ended) matches; a session-ended notice now opens Sign in.
+  - Also fixed: Read.ReportPost opens full screen so the keyboard no longer hides Send report, shows the reason you gave when you already reported, and the sent, password-changed and reset-done screens sit at the top with the board's check badge; Settings.Password shows the board's field errors.
+  - The earlier sign-up failure was not an app bug: iOS offered its strong-password sheet, which Maestro cannot see. The flows now run with AutoFill Passwords off on the test simulator.
+  - Offline (backend stopped, `offline-a.yaml` then `offline-b.yaml`): the app now counts itself offline when the server can't be reached and back online on the next answer (it checks every 10 seconds and refreshes the screen). Read.Feed, Read.PostDetail ("Reconnect to reply"), Activity.List, Profile.Author, Explore.Search ("Reconnect to search"), Messages.List, Messages.Thread ("Reconnect to send messages"), You.Profile, You.Saved, Write.Composer (draft kept, Publish and photos off) and Nav.WriteButton ("Checking when you can post…") match their offline boards. Fixed on the way: opening the app offline kept the session without a profile and the You tab crashed; the last profile is now kept on the device with the session.
+    - Known gap: "saved on this device" means what the app loaded since it was opened. Lists are not kept across a restart; opened offline, a screen with nothing loaded shows its error state.
+    - The Messages.List offline board leaves out the search field; the app keeps it because search still works on the saved chats.
+  - Not reached in light mode: Messages.PhotoViewer, and the loading and server-error states of every screen (they last too short or need a failing server).
+
 ## Verification
 
-- [ ] `npm ci` from a clean checkout, backend build, mobile typecheck and lint pass.
-- [ ] Backend tests cover each rule in the design plan's Verification list: photos, handles, verification codes, deletes, email lock, password rule, mood rules, avatars, reset, mute and block, activity.
-- [ ] `prisma validate` passes and `prisma migrate deploy` builds the schema on an empty database with no drift (`prisma migrate diff` is empty). A Postgres integration run proves atomic posting with the cooldown under concurrent requests, published-only visibility and that mute and block hide content on every surface.
-- [ ] API and socket tests prove no secret field leaks, a blocked person cannot message, and unauthorized users cannot read chat media.
-- [ ] Each board is compared with the app in light and dark; a board is Shipped only when every state matches. Record any state that cannot be reached on the available devices.
+- [x] `npm ci` from a clean checkout, backend build, mobile typecheck and lint pass.
+- [x] Backend tests cover each rule in the design plan's Verification list: photos, handles, verification codes, deletes, email lock, password rule, mood rules, avatars, reset, mute and block, activity.
+- [x] `prisma validate` passes and `prisma migrate deploy` builds the schema on an empty database with no drift (`prisma migrate diff` is empty). A Postgres integration run proves atomic posting with the cooldown under concurrent requests, published-only visibility and that mute and block hide content on every surface.
+- [x] API and socket tests prove no secret field leaks, a blocked person cannot message, and unauthorized users cannot read chat media.
+- [ ] Each board is compared with the app in light; a board is Shipped only when every state matches in light. Record any state that cannot be reached on the available devices.
 - [ ] On an iOS and an Android device or emulator: sign up with a code, reset a password, post with 10 photos, delete a post, block and unblock, receive activity, and the lock ring counting down. If native builds are still blocked (the lean plan's open checkpoint), say so and list what was verified instead.
-- [ ] The Terms and Privacy URLs load without signing in on each environment, and the app opens them.
-- [ ] `gh api` shows `dev`, `staging` and `main` protected against deletion and force-push, and each environment's backend deploys from its own branch.
+  - iOS 27 simulator against the local backend (the owner scoped this plan to iOS; Android is not run): sign up with a code, reset a password and sign in with it, publish, a reply arriving as activity with the bell count, delete a post (the wait is not reset), block and unblock from the profile and from Settings, and the lock ring with "Opens in 23h 59m" all work. Fixed on the way: a photo that failed to upload could not be removed (each photo now has the board's × button), and the person who blocked someone got "This profile isn't available" instead of the board's blocked profile with Unblock.
+  - Not verified: posting 10 photos. Ten were picked into the composer, but the local backend keeps photos in memory (`memory://` links the phone can't upload to), so the upload needs a real bucket: either the dev bucket's keys set locally, or a run against the dev environment.
+- [x] The Terms and Privacy URLs load without signing in on each environment, and the app opens them.
+- [x] `gh api` shows `dev`, `staging` and `main` protected against deletion and force-push, and each environment's backend deploys from its own branch.
 - [ ] A code email reaches a real inbox from `support@mail.tezerayo.com` through Resend on `dev`.
-- [ ] No TypeORM, streak, Edited, preset mood or avatar upload text or code remains (`grep` for each in app and docs).
-- [ ] `sh .claude/skills/docs-workflow/scripts/docs-check.sh docs`, `check-status.sh`, `check-status.sh --routes`, the ui-boards doctor and `git diff --check` pass.
+- [x] No TypeORM, streak, Edited, preset mood or avatar upload text or code remains (`grep` for each in app and docs).
+- [x] `sh .claude/skills/docs-workflow/scripts/docs-check.sh docs`, `check-status.sh`, `check-status.sh --routes`, the ui-boards doctor and `git diff --check` pass.
 
 ## Docs to update
 

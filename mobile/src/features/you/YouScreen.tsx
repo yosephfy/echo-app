@@ -13,13 +13,13 @@ import { RULES } from "../../lib/rules";
 import { Avatar, AVATAR_IDS } from "../../ui/avatar";
 import { Button, IconButton } from "../../ui/button";
 import { Banner, EmptyState, useToast } from "../../ui/feedback";
-import { Icon } from "../../ui/icons";
+import { Icon, Ripple } from "../../ui/icons";
 import { Field, Segmented } from "../../ui/inputs";
-import { Screen } from "../../ui/layout";
+import { Screen, TitleBar } from "../../ui/layout";
 import { Sheet } from "../../ui/sheet";
 import { Text } from "../../ui/text";
 import { useTheme } from "../../ui/theme";
-import { radius } from "../../ui/tokens";
+import { font, radius } from "../../ui/tokens";
 import { PostList } from "../read/FeedScreen";
 
 export function useProfileEdits() {
@@ -65,13 +65,13 @@ export default function YouScreen() {
     <View style={{ gap: 14 }}>
       <View style={{ alignItems: "center", gap: 10 }}>
         <Pressable accessibilityRole="button" accessibilityLabel="Change avatar" onPress={() => setAvatarOpen(true)}>
-          <Avatar id={me.avatarId} size={88} />
-          <View style={{ position: "absolute", right: -2, bottom: -2, width: 28, height: 28, borderRadius: 14, backgroundColor: colors.raised, borderWidth: 1, borderColor: colors.lineStrong, alignItems: "center", justifyContent: "center" }}>
-            <Icon name="more" size={16} color={colors.ink} />
+          <Avatar id={me.avatarId} size={96} />
+          <View style={{ position: "absolute", right: -2, bottom: -2, width: 32, height: 32, borderRadius: 16, backgroundColor: colors.raised, borderWidth: 1, borderColor: colors.lineStrong, alignItems: "center", justifyContent: "center", boxShadow: colors.sh1 }}>
+            <Icon name="pencil" size={16} color={colors.ink} />
           </View>
         </Pressable>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-          <Text variant="title" style={{ fontSize: 26 }}>{me.handle}</Text>
+          <Text variant="title" style={{ fontSize: 28, lineHeight: 32 }}>{me.handle}</Text>
           <IconButton label="Roll a new handle" size={40} onPress={doRoll}><Icon name="dice" size={22} color={colors.primaryInk} /></IconButton>
         </View>
         {editBio ? (
@@ -83,30 +83,34 @@ export default function YouScreen() {
             </View>
           </View>
         ) : (
-          <Pressable accessibilityRole="button" onPress={() => setEditBio(true)}>
-            <Text tone={me.bio ? "ink" : "muted"} style={{ textAlign: "center" }}>{me.bio || "Add a line about yourself"}</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={me.bio ? `Bio: ${me.bio}. Edit` : "Add a line about yourself"} onPress={() => setEditBio(true)}
+            style={{ flexDirection: "row", alignItems: "center", gap: 6, maxWidth: 300 }}>
+            <Text tone={me.bio ? "muted" : "primary"} style={{ fontSize: 15, textAlign: "center", fontFamily: me.bio ? undefined : font.sansSemi }}>{me.bio || "Add a line about yourself"}</Text>
+            {me.bio ? <Icon name="pencil" size={14} color={colors.ink2} /> : null}
           </Pressable>
         )}
-        {edits.error ? <Banner tone={edits.error.offline ? "info" : "error"} style={{ alignSelf: "stretch" }}
-          text={edits.error.offline ? "You're offline. Changes to your profile need a connection." : "Couldn't save that change. Nothing was changed."} /> : null}
+        {edits.error && !edits.error.offline ? <Banner tone="error" style={{ alignSelf: "stretch" }} text="Couldn't save that change. Nothing was changed." /> : null}
       </View>
-      <View style={{ backgroundColor: colors.primarySoft, borderRadius: radius.lg, padding: 14 }}>
-        <Text variant="label">{opens ? `Your next post opens at ${clockTime(opens)}` : "You can post now"}</Text>
+      {tab === "posts" && cooldown.data ? (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: colors.primarySoft, borderRadius: radius.lg, paddingVertical: 10, paddingHorizontal: 14 }}>
+          <Ripple size={28} color={colors.primary} />
+          <Text variant="label">{opens ? `Your next post opens at ${clockTime(opens)}` : "You can post now"}</Text>
+        </View>
+      ) : null}
+      <View style={{ alignSelf: "flex-start" }}>
+        <Segmented value={tab} onChange={setTab} options={[{ value: "posts", label: "Posts" }, { value: "saved", label: "Saved" }]} />
       </View>
-      <Segmented value={tab} onChange={setTab} options={[{ value: "posts", label: "Posts" }, { value: "saved", label: "Saved" }]} />
     </View>
   );
 
   return (
     <Screen edges={["top"]}>
-      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, minHeight: 56 }}>
-        <Text variant="title" style={{ fontSize: 24 }}>You</Text>
-        <IconButton label="Settings" onPress={() => navigation.navigate("Settings")}><Icon name="gear" color={colors.ink} /></IconButton>
-      </View>
+      <TitleBar title="You" right={<IconButton label="Settings" onPress={() => navigation.navigate("Settings")}><Icon name="gear" color={colors.ink} /></IconButton>} />
       <PostList query={tab === "posts" ? posts : saved} header={header}
+        offlineText={tab === "posts" ? "You're offline. Changes to your profile need a connection." : "You're offline. Showing what's saved on this device."}
         empty={tab === "posts"
-          ? <EmptyState title="You haven't posted yet" body="When you have something to put down, tap the + button." />
-          : <EmptyState title="Nothing saved yet" body="Tap the bookmark on a post to keep it here. Only you can see your saved posts." />} />
+          ? <EmptyState plain title="You haven't posted yet" body="When you have something to put down, tap the + button." />
+          : <EmptyState plain title="Nothing saved yet" body="Tap the bookmark on a post to keep it here. Only you can see what you save." />} />
       <Sheet visible={avatarOpen} onClose={() => setAvatarOpen(false)}>
         <Text variant="title">Choose an avatar</Text>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12, justifyContent: "center" }}>

@@ -1,0 +1,23 @@
+# The filled composer, then a publish so the Write button shows its locked ring.
+appId: com.yosephmas.echoapp
+---
+- runFlow: ../sign-in.yaml
+- tapOn: "Write"
+- extendedWaitUntil: { visible: { id: "composer-text" }, timeout: 10000 }
+- tapOn: { id: "composer-text" }
+- inputText: "Walked to the river before work. It helped."
+- tapOn: "One word, like restless"
+- inputText: "calm"
+- tapOn: "Just sharing"
+- waitForAnimationToEnd
+- takeScreenshot: Write.Composer--filled
+- tapOn: "Publish"
+- extendedWaitUntil: { visible: "Publish now", timeout: 10000 }
+- takeScreenshot: Write.Composer--confirm
+- tapOn: "Publish now"
+- extendedWaitUntil: { visible: "Write, locked.*", timeout: 15000 }
+- waitForAnimationToEnd
+- takeScreenshot: Nav.WriteButton--locked
+- tapOn: "Write, locked.*"
+- waitForAnimationToEnd
+- takeScreenshot: Nav.WriteButton--tapped-locked

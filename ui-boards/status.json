@@ -90,9 +90,10 @@
     "Nav.WriteButton": {
       "status": "Approved",
       "files": [
-        "mobile/src/app/TabBar.tsx"
+        "mobile/src/app/TabBar.tsx",
+        "mobile/src/features/write/Composer.tsx"
       ],
-      "updated": "2026-12-01"
+      "updated": "2026-12-03"
     },
     "Onboarding.Profile": {
       "status": "Approved",

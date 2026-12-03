@@ -1,0 +1,16 @@
+# Signs in, walks the four tabs and takes a screenshot of each, for the light-mode board comparison.
+# Run with the simulator in light appearance.
+appId: com.yosephmas.echoapp
+---
+- runFlow: sign-in.yaml
+- tapOn: "Read"
+- extendedWaitUntil:
+    visible: "Explore"
+    timeout: 10000
+- takeScreenshot: read
+- tapOn: "Explore"
+- takeScreenshot: explore
+- tapOn: "Messages"
+- takeScreenshot: messages
+- tapOn: "You"
+- takeScreenshot: you

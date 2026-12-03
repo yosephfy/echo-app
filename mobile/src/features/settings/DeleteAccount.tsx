@@ -1,5 +1,6 @@
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import React, { useState } from "react";
+import { View } from "react-native";
 import { api, ApiError } from "../../api/client";
 import type { RootParams } from "../../app/types";
 import { useAuth } from "../../lib/auth";
@@ -13,7 +14,6 @@ import { Text } from "../../ui/text";
 
 export default function DeleteAccount({ navigation }: NativeStackScreenProps<RootParams, "DeleteAccount">) {
   const signOut = useAuth((s) => s.signOut);
-  const [step, setStep] = useState<1 | 2>(1);
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -30,31 +30,26 @@ export default function DeleteAccount({ navigation }: NativeStackScreenProps<Roo
     } finally { setBusy(false); }
   }
 
+  const wrong = error?.code === "WRONG_PASSWORD";
   return (
-    <FormScreen top={<TopBar title="Delete account" onBack={() => (step === 2 ? setStep(1) : navigation.goBack())} />}
-      bottom={step === 1
-        ? <Button label="Continue" variant="danger" block onPress={() => setStep(2)} />
-        : <Button label="Delete my account" variant="danger" block disabled={!password} onPress={() => setConfirm(true)} />}>
-      <ScrollBody>
-        {step === 1 ? (
-          <>
-            <Text variant="display">Delete your account</Text>
-            <Text tone="muted">This removes, for good:</Text>
-            <Text tone="muted">•  Your posts and their photos{"\n"}•  Your replies, reactions and saved posts{"\n"}•  Your messages{"\n"}•  Your handle, avatar and bio</Text>
-            <Text variant="bodyStrong">You can't get any of it back.</Text>
-          </>
-        ) : (
-          <>
-            <Text variant="display">Enter your password</Text>
-            <Text tone="muted">We ask for your password to be sure this is you.</Text>
-            {error?.code === "WRONG_PASSWORD" ? <Banner tone="error" text="That password isn't right. Check it and try again." /> : null}
-            <PasswordField label="Password" value={password} onChangeText={setPassword} autoComplete="current-password" />
-          </>
-        )}
+    <FormScreen top={<TopBar title="Delete account" onBack={() => navigation.goBack()} />}
+      bottom={<Button label="Delete my account" variant="danger" block disabled={!password} onPress={() => { setError(null); setConfirm(true); }} />}>
+      <ScrollBody gap={12}>
+        {wrong ? <Banner tone="error" text="That password isn't right. Your account was not deleted." /> : null}
+        <Text variant="display">Delete your account</Text>
+        <Text tone="muted">This removes, for good:</Text>
+        <View style={{ gap: 4, paddingLeft: 4 }}>
+          {["your posts and their photos", "your replies, reactions and saved posts", "your messages", "your handle, avatar and bio"].map((t) => (
+            <Text key={t} tone="muted">•  {t}</Text>
+          ))}
+        </View>
+        <Text tone="muted">You can't get any of it back, and there is no way to recover the account.</Text>
+        <PasswordField label="Your password" value={password} onChangeText={(t) => { setPassword(t); if (wrong) setError(null); }} placeholder="Enter your password to continue"
+          autoComplete="current-password" invalid={wrong} />
       </ScrollBody>
-      <ConfirmSheet visible={confirm} danger title="Delete your account?" message="Everything is removed right away and can't be restored."
-        confirmLabel={busy ? "Deleting…" : "Delete account"} loading={busy} offline={!!error?.offline}
-        error={error && !error.offline && error.code !== "WRONG_PASSWORD" ? "We couldn't delete your account. Nothing was removed. Please try again." : null}
+      <ConfirmSheet visible={confirm} danger title="Delete your account for good?" message="Everything listed on the screen will be removed now."
+        confirmLabel={busy ? "Deleting…" : "Delete account"} cancelLabel="Keep my account" loading={busy} offline={!!error?.offline}
+        error={error && !error.offline && !wrong ? "We couldn't delete your account. Nothing was removed. Please try again." : null}
         onConfirm={remove} onCancel={() => setConfirm(false)} />
     </FormScreen>
   );

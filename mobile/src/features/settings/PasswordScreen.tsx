@@ -1,5 +1,6 @@
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import React, { useState } from "react";
+import { View } from "react-native";
 import { api, ApiError } from "../../api/client";
 import type { RootParams } from "../../app/types";
 import { useAuth } from "../../lib/auth";
@@ -36,25 +37,27 @@ export default function PasswordScreen({ navigation }: NativeStackScreenProps<Ro
 
   if (done) {
     return (
-      <FormScreen top={<TopBar title="Change password" />} bottom={<Button label="Done" variant="primary" block onPress={() => navigation.goBack()} />}>
-        <ScrollBody contentContainerStyle={{ alignItems: "center", justifyContent: "center", gap: 14 }}>
-          <Icon name="check" size={40} color={colors.primary} />
-          <Text variant="title">Password updated</Text>
-          <Text tone="muted" style={{ textAlign: "center" }}>Your password was changed. Anywhere else you were signed in has been signed out.</Text>
+      <FormScreen top={<TopBar title="Password" onBack={() => navigation.goBack()} />} bottom={<Button label="Done" variant="primary" block onPress={() => navigation.goBack()} />}>
+        <ScrollBody contentContainerStyle={{ alignItems: "center", gap: 12, paddingTop: 56, paddingHorizontal: 32 }}>
+          <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: colors.primarySoft, alignItems: "center", justifyContent: "center" }}><Icon name="check" size={30} color={colors.primaryInk} /></View>
+          <Text variant="title">Password changed</Text>
+          <Text tone="muted" style={{ textAlign: "center" }}>Use your new password the next time you sign in.</Text>
         </ScrollBody>
       </FormScreen>
     );
   }
   const fieldError = error && ["TOO_SHORT", "TOO_COMMON", "SAME_AS_EMAIL"].includes(error.code ?? "") ? error.message : null;
   return (
-    <FormScreen top={<TopBar title="Change password" onBack={() => navigation.goBack()} />}
-      bottom={<Button label={busy ? "Saving…" : "Save password"} variant="primary" block disabled={!ready} loading={busy} onPress={save} />}>
+    <FormScreen top={<TopBar title="Password" onBack={() => navigation.goBack()} />}
+      bottom={<Button label={busy ? "Saving…" : "Change password"} variant="primary" block disabled={!ready} loading={busy} onPress={save} />}>
       <ScrollBody>
         {error?.offline ? <Banner text="You're offline. Connect to the internet to change your password." /> : null}
         {error?.code === "WRONG_PASSWORD" ? <Banner tone="error" text="That password isn't right. Check it and try again." /> : null}
         {error && !error.offline && !error.code ? <Banner tone="error" text="We couldn't change your password right now. Please try again." /> : null}
-        <PasswordField label="Current password" value={current} onChangeText={setCurrent} placeholder="Your current password" autoComplete="current-password" />
-        <PasswordField label="New password" value={next} onChangeText={setNext} showBar error={fieldError} autoComplete="new-password" />
+        <PasswordField label="Current password" value={current} onChangeText={setCurrent} placeholder="Your current password" autoComplete="current-password"
+          error={!current && next ? "Enter your current password." : null} />
+        <PasswordField label="New password" value={next} onChangeText={setNext} showBar placeholder={`At least ${RULES.password.min} characters`} autoComplete="new-password"
+          error={fieldError ?? (next && [...next].length < RULES.password.min ? `Use at least ${RULES.password.min} characters.` : null)} />
       </ScrollBody>
     </FormScreen>
   );

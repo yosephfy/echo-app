@@ -17,6 +17,8 @@ run(() => {
       JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN || '30d',
       STORAGE_DRIVER: process.env.S3_BUCKET ? '' : 'memory',
       ENABLE_CORS: 'true',
+      // Without RESEND_API_KEY no email is sent; print sign-up and reset codes in the log instead.
+      MAIL_LOG_CODES: 'true',
       PORT: '3000',
     },
   });

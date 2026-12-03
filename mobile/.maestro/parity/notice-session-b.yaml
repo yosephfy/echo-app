@@ -1,0 +1,7 @@
+# Part 2: the next request is refused, so the app returns to Sign in with the notice.
+appId: com.yosephmas.echoapp
+---
+- tapOn: "You"
+- extendedWaitUntil: { visible: "Your session ended.*", timeout: 20000 }
+- waitForAnimationToEnd
+- takeScreenshot: Auth.Notices--session-ended

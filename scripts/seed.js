@@ -19,8 +19,13 @@ run(async () => {
     const june = await user('june@example.com', 'JuneAfter88', 'a10', null);
     if ((await prisma.post.count()) === 0) {
       const hours = 3_600_000;
+      // Hashtag rows are written the way publishing writes them, so Explore lists them.
+      const tags = (text) => [...new Set([...text.matchAll(/#([\p{L}\p{N}_]+)/gu)].map((m) => m[1].toLowerCase()))];
       const post = (authorId, text, mood, intent, ago) =>
-        prisma.post.create({ data: { authorId, text, mood, intent, createdAt: new Date(Date.now() - ago * hours) } });
+        prisma.post.create({ data: {
+          authorId, text, mood, intent, createdAt: new Date(Date.now() - ago * hours),
+          hashtags: { create: tags(text).map((slug) => ({ hashtag: { connectOrCreate: { where: { slug }, create: { slug } } } })) },
+        } });
       const p1 = await post(fern.id, "Couldn't sleep until I told her the truth. Still wide awake. #family", 'restless', 'VENT', 3);
       await post(june.id, 'How do you tell a friend their business idea will not work? #friends', 'curious', 'ADVICE', 26);
       const p3 = await post(me.id, "I finally told my sister I'm not coming home for the holidays this year. It went better than I feared. #family", 'relieved', 'ADVICE', 30);

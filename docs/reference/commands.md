@@ -21,7 +21,7 @@ Output on success:
 
 - `setup`: `ok  node <version>`, `ok  <tool> found`, `ok  dependencies installed, Prisma client generated`, `ok  backend/.env exists` (or `created ... from the example`), then `next: npm run db:local:start, then npm run dev`.
 - `db:local:start`, `db:local:stop`: `done`.
-- `dev`: `database: <host>/<name>`, `migrations applied; starting the backend on http://localhost:3000 (Ctrl+C to stop)`, then the backend's own log.
+- `dev`: `database: <host>/<name>`, `migrations applied; starting the backend on http://localhost:3000 (Ctrl+C to stop)`, then the backend's own log. Without `RESEND_API_KEY` no email is sent, and each sign-up or reset code appears in that log as `SIGNUP code for <email> is <code>` (or `RESET`).
 - `db:migrate`: `migrations applied`. `db:migrate:new`: `created and applied migration "<name>"; commit backend/prisma/migrations`.
 - `db:reset:local`: `This drops and recreates the local database "<name>". Everything in it is lost.`, a prompt to type the database name (skipped with `--yes`), `recreated <name>`, then `done`.
 - `dev:seed`: `seeded 3 accounts (password: "correct horse battery"): demo@example.com, fern@example.com, june@example.com`.
@@ -55,23 +55,36 @@ Example: `npm run smoke -- --env staging`.
 | --- | --- |
 | `mobile:start` | Starts the Expo dev server |
 | `mobile:web` | Starts the Expo web preview |
-| `mobile:ios` | Builds and runs a debug app on an iOS simulator or device |
+| `mobile:ios` | Builds a debug app, installs it on an iOS simulator, starts Metro and opens the app on it |
 | `mobile:android` | Builds and runs a debug app on an Android emulator or device |
-| `mobile:build:ios` | Release-configuration iOS build |
+| `mobile:build:ios` | Builds a release app with the JavaScript and URL built in, installs it on an iOS simulator and launches it |
 | `mobile:build:android` | Release-variant Android build |
 
 All take `--env <e>` (required) and `--yes`. They change nothing in the repository; the chosen URL is passed to the app as `EXPO_PUBLIC_API_URL`.
 
 Output: `<mode>: <what it does>`, then `backend: <env> -> <url>`, then the tool's own output.
 
+The iOS commands build with `xcodebuild` rather than `expo run:ios`, because Expo looks for a `Simulator.app` that current Xcode does not ship. They use the booted simulator, or boot the first available iPhone. They generate `mobile/ios` if it is missing, point Xcode at the Node that runs the command, and run `pod install` when the pods are out of date. Builds are signed for the simulator: an unsigned build has no keychain access, so sign-in cannot save its token. Extra output: `building <Debug|Release> for <device>`, then for `mobile:ios` `installed <bundle id> on <device>` and `app opened; Metro is running (Ctrl+C to stop)`, and for `mobile:build:ios` `release build installed and launched on <device>: <path to .app>`.
+
 Refusals:
 
 - A release build with `--env local`: `A release build must not point at localhost...` (exit 3).
 - `--env production`: asks you to type `production`; `--yes` skips the prompt. Wrong text or no terminal: exit 4.
-- iOS without the Xcode Simulator component: `The Xcode Simulator component is missing...` (exit 5).
+- iOS without the Xcode Simulator component: `No iOS simulator runtime is available...` (exit 5).
 - Android without an SDK (`ANDROID_HOME`) or with under 10 GiB free: a message naming which (exit 5).
 
 Example: `npm run mobile:web -- --env dev`.
+
+### UI flows
+
+`mobile:e2e` runs the Maestro flows in `mobile/.maestro/` on the booted iOS simulator, in the order set in `mobile/.maestro/config.yaml`: `welcome` (the signed-out start and sign-in screens), `sign-in` (signs in as `demo@example.com`) and `tabs-light` (signs in, then screenshots the four tabs). It takes no arguments and changes nothing in the repository.
+
+Before it runs:
+- **Maestro:** Maestro is installed (`brew install mobile-dev-inc/tap/maestro`).
+- **Backend:** the local backend is running and seeded (`npm run dev`, `npm run dev:seed`).
+- **App and Metro:** `npm run mobile:ios -- --env local` is running, which installs the debug app and serves it from Metro on port 8081.
+
+Output: one line per step, then `[Passed] <flow> (<time>)` or `[Failed] <flow>` per flow and `<n>/<n> Flows Passed`. A JUnit report is written to `mobile/.maestro/report.xml` (ignored by git), and screenshots go to `~/.maestro/tests/<run>/`. Any failed flow exits 1.
 
 ## Admin
 

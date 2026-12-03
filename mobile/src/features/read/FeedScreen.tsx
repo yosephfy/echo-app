@@ -3,7 +3,7 @@ import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import React, { useEffect, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, View } from "react-native";
-import { ApiError } from "../../api/client";
+import { useOffline } from "../../lib/useOffline";
 import { useActivityCount, useFeed, usePostActions } from "../../api/queries";
 import { onSocket } from "../../api/socket";
 import type { Page, Post, PostImage } from "../../api/types";
@@ -35,12 +35,12 @@ export function usePostCardProps(navigation: NativeStackNavigationProp<RootParam
   });
 }
 
-export function PostList({ query, empty, header }: { query: UseInfiniteQueryResult<InfiniteData<Page<Post>>, Error>; empty: React.ReactNode; header?: React.ReactNode }) {
+export function PostList({ query, empty, header, offlineText = "You're offline. Showing posts saved on this device. Photos load when you tap them." }: { query: UseInfiniteQueryResult<InfiniteData<Page<Post>>, Error>; empty: React.ReactNode; header?: React.ReactNode; offlineText?: string }) {
   const navigation = useNavigation<NativeStackNavigationProp<RootParams>>();
   const [gallery, setGallery] = useState<{ images: PostImage[]; index: number } | null>(null);
   const props = usePostCardProps(navigation);
   const items = query.data?.pages.flatMap((p) => p.items) ?? [];
-  const offline = query.isError && query.error instanceof ApiError && query.error.offline && items.length > 0;
+  const offline = useOffline() && !!query.data;
 
   if (query.isLoading) return <View style={{ padding: 16, gap: 12 }}>{header}<PostCardSkeleton /><PostCardSkeleton /></View>;
   if (query.isError && !items.length) {
@@ -50,12 +50,12 @@ export function PostList({ query, empty, header }: { query: UseInfiniteQueryResu
     <>
       <FlatList data={items} keyExtractor={(p) => p.id}
         contentContainerStyle={{ padding: 16, gap: 12, flexGrow: 1 }}
-        ListHeaderComponent={<View style={{ gap: 12 }}>{header}{offline ? <Banner text="You're offline. Showing posts saved on this device." /> : null}</View>}
+        ListHeaderComponent={<View style={{ gap: 12 }}>{offline ? <Banner text={offlineText} /> : null}{header}</View>}
         ListEmptyComponent={<>{empty}</>}
         renderItem={({ item }) => <PostCard {...props(item, (images, index) => setGallery({ images, index }))} />}
         onEndReachedThreshold={0.6} onEndReached={() => query.hasNextPage && !query.isFetchingNextPage && query.fetchNextPage()}
-        ListFooterComponent={query.isFetchingNextPage ? <ActivityIndicator style={{ margin: 16 }} /> : null}
-        refreshControl={<RefreshControl refreshing={query.isRefetching && !query.isFetchingNextPage} onRefresh={() => query.refetch()} />} />
+        ListFooterComponent={query.isFetchingNextPage ? <ActivityIndicator style={{ margin: 16 }} /> : undefined}
+        refreshControl={<RefreshControl refreshing={query.isRefetching && !query.isFetchingNextPage} onRefresh={() => void query.refetch()} />} />
       {gallery ? <Gallery images={gallery.images} start={gallery.index} onClose={() => setGallery(null)} /> : null}
     </>
   );
