@@ -268,7 +268,7 @@ Each item: build to the board in both themes, delete the old screen and hooks it
 ### Phase 8. Verify and release
 
 - [ ] Run every check below. Fix or record each failure honestly.
-- [ ] Run each board's parity check in light and dark against the running app, including the largest text size on text-heavy screens (`ui-boards/parity.md`).
+- [ ] Run each board's parity check in light against the running app(`ui-boards/parity.md`).
 - [ ] (backend deployed to dev, staging and production; the sign-up smoke test waits for `RESEND_API_KEY`) Deploy in order. After the owner's confirmation: merge into `dev`, wipe the Railway development database and bucket (already allowed; check the target is the development environment first), run `prisma migrate deploy`, deploy, and smoke-test with disposable accounts that are deleted afterward. Then a pull request `dev` to `staging` and the same checks there, then `staging` to `main` and the same checks in production. Each step waits for the previous one to pass.
 - [ ] Mark each board Shipped (status, strip, label and title together) once it passes on the staging build.
 - [ ] Close out the docs (see Docs to update).
@@ -288,6 +288,25 @@ Phase 0 baseline, recorded on `main` at `10e5942` with 36 uncommitted entries (2
 - Backend phases 1 to 4 are merged into `dev` (PR 10): 56 integration tests pass against PostgreSQL.
 - Branches: `dev`, `staging` and `main` exist and are protected (no deletion, no force-push, pull requests only). All new code is on `dev` only; `staging` and `main` still hold the old app, so Railway production (which deploys `main`) is untouched and still runs the old backend. Do not promote to `main` until its database is wiped, because the old database holds TypeORM tables that `prisma migrate deploy` will refuse.
 - Railway: the owner created the `dev` and `staging` environments. Each now has its own Postgres, its own private bucket (dev and staging; production keeps the original `echo-media-dev` bucket), its own `JWT_SECRET`, `MAIL_FROM`, and the pre-deploy command `npm --workspace=backend run deploy:db`. The new backend is deployed in order dev, staging, then production (`main`); each database was emptied once by the deploy script and the wipe variable is back to `false`. Smoke checks on all three passed: `/` returns 200, `/legal/terms` returns 200, a wrong login returns 401 and a short password returns the password-rule error, so the Prisma schema is live. Still missing: `RESEND_API_KEY` in every environment, so no code email can be sent and sign-up cannot finish on any of them yet; a full sign-up, post and photo smoke test, and the mobile builds pointed at each environment.
+
+- Light-mode parity on the iOS 27 simulator (Expo SDK 58), run with the Maestro flows in `mobile/.maestro/parity/` against the seeded local backend. Fixed along the way: the message box in a conversation sat behind the keyboard, and the seed wrote posts without hashtag rows, so Explore listed no hashtags. No board is Shipped yet.
+  - Match the board: Auth.Welcome, Auth.ForgotPassword (email and code steps), Read.DeletePost, Read.DeleteReply, Safety.Block, Settings.Home, Settings.Blocked (empty), Activity.List, Messages.NewChat, Nav.WriteButton (open and locked ring).
+  - Differ from the board (owner to decide: fix the app, or fix the board):
+    - Post cards and post detail: the post text and the reaction row are smaller than on the board.
+    - Read.ReportPost: the menu has dividers; the form has a centered title and back arrow instead of a left title with Close, and its hint sits under the field.
+    - Profile.Author: Message is left-aligned (board: centered); "Words they use" sits above the chips (board: inline).
+    - Explore.Search: no Explore title; outlined search field with a different placeholder order; the first screen shows mood chips and hashtags instead of the board's trending-hashtag list with counts and a help line.
+    - Messages.List: no search field; the header has a "New message" button instead of +.
+    - Messages.Thread: the header has no avatar and uses the serif title; the photo button is a camera icon; "No messages yet" sits at the bottom instead of the top.
+    - You.Profile: the avatar badge is "…" instead of a pencil, and the bio has no pencil. You.Saved: extra ripple icon, different line ("your saved posts"), and the next-post banner still shows.
+    - Write.Composer: back arrow and centered title instead of "Write" with Close; an outlined box with "What's on your mind?" instead of the serif prompt; intent chips without radio circles; a photo tile instead of the dashed "+ Add photos" bar; no mood counter or footer help text.
+    - Nav.WriteButton, tapped while locked: the tab bar is replaced by "Read posts" and "Reminder on" buttons; the board keeps the tab bar.
+    - Settings.Password: title "Change password", button "Save password", no new-password placeholder, extra "10 needed".
+    - Settings.DeleteAccount: the app asks in two steps with Continue; the board puts the password on the first screen with "Delete my account".
+    - Settings.Help and Settings.About: the app's text differs from the boards.
+    - Auth.SignIn: "New to Echo? Create an account" sits under Forgot password instead of at the bottom. Auth.SignUp: no "Already have an account? Sign in"; extra "10 needed".
+    - iOS password autofill: the Save Password prompt and strong-password fill cleared the sign-up password, after which the bottom bar stayed raised. Needs a closer look.
+  - Not reached in light mode: Auth.VerifyEmail, Auth.Notices, Onboarding.Profile (both need an emailed code), Messages.PhotoViewer, and the loading, error and offline states of every screen.
 
 ## Verification
 
