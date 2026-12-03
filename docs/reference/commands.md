@@ -55,14 +55,16 @@ Example: `npm run smoke -- --env staging`.
 | --- | --- |
 | `mobile:start` | Starts the Expo dev server |
 | `mobile:web` | Starts the Expo web preview |
-| `mobile:ios` | Builds and runs a debug app on an iOS simulator or device |
+| `mobile:ios` | Builds a debug app, installs it on an iOS simulator, starts Metro and opens the app on it |
 | `mobile:android` | Builds and runs a debug app on an Android emulator or device |
-| `mobile:build:ios` | Release-configuration iOS build |
+| `mobile:build:ios` | Builds a release app with the JavaScript and URL built in, installs it on an iOS simulator and launches it |
 | `mobile:build:android` | Release-variant Android build |
 
 All take `--env <e>` (required) and `--yes`. They change nothing in the repository; the chosen URL is passed to the app as `EXPO_PUBLIC_API_URL`.
 
 Output: `<mode>: <what it does>`, then `backend: <env> -> <url>`, then the tool's own output.
+
+The iOS commands build with `xcodebuild` rather than `expo run:ios`, because Expo looks for a `Simulator.app` that current Xcode does not ship. They use the booted simulator, or boot the first available iPhone. They generate `mobile/ios` if it is missing, point Xcode at the Node that runs the command, and run `pod install` when the pods are out of date. Builds are signed for the simulator: an unsigned build has no keychain access, so sign-in cannot save its token. Extra output: `building <Debug|Release> for <device>`, then for `mobile:ios` `installed <bundle id> on <device>` and `app opened; Metro is running (Ctrl+C to stop)`, and for `mobile:build:ios` `release build installed and launched on <device>: <path to .app>`.
 
 Refusals:
 
@@ -80,8 +82,7 @@ Example: `npm run mobile:web -- --env dev`.
 Before it runs:
 - **Maestro:** Maestro is installed (`brew install mobile-dev-inc/tap/maestro`).
 - **Backend:** the local backend is running and seeded (`npm run dev`, `npm run dev:seed`).
-- **Metro:** Metro is serving on port 8081 against it (`npm run mobile:start -- --env local`).
-- **App:** a signed debug build of the app is installed on the simulator. An unsigned build (`CODE_SIGNING_ALLOWED=NO`) has no keychain access, so sign-in cannot save its token.
+- **App and Metro:** `npm run mobile:ios -- --env local` is running, which installs the debug app and serves it from Metro on port 8081.
 
 Output: one line per step, then `[Passed] <flow> (<time>)` or `[Failed] <flow>` per flow and `<n>/<n> Flows Passed`. A JUnit report is written to `mobile/.maestro/report.xml` (ignored by git), and screenshots go to `~/.maestro/tests/<run>/`. Any failed flow exits 1.
 
