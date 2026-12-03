@@ -33,7 +33,7 @@ export default function VerifyEmail({ navigation, route }: NativeStackScreenProp
       const s = await api.post<Session>("/auth/register/verify", { email, code: value });
       await signIn(s.access_token, s.user, { fresh: true });
     } catch (e) {
-      setError(e instanceof ApiError ? e : new ApiError(0, "Something went wrong. Try again."));
+      setError(e instanceof ApiError ? e : new ApiError(-1, "Something went wrong. Try again."));
       setState("error");
     }
   }
