@@ -1,0 +1,30 @@
+# Part 2, with the backend stopped: each screen's offline state.
+appId: com.yosephmas.echoapp
+---
+- scroll
+- waitForAnimationToEnd
+- takeScreenshot: Read.Feed--offline
+- tapOn: "Activity.*"
+- waitForAnimationToEnd
+- takeScreenshot: Activity.List--offline
+- tapOn: "Back"
+- tapOn: "Couldn't sleep.*"
+- waitForAnimationToEnd
+- takeScreenshot: Read.PostDetail--offline
+- tapOn: "Back"
+- tapOn: "Explore"
+- tapOn: "Search posts.*"
+- inputText: "family"
+- pressKey: Enter
+- extendedWaitUntil: { visible: "Reconnect to search.*", timeout: 15000, optional: true }
+- waitForAnimationToEnd
+- takeScreenshot: Explore.Search--offline
+- tapOn: "Messages"
+- waitForAnimationToEnd
+- takeScreenshot: Messages.List--offline
+- tapOn: "You"
+- waitForAnimationToEnd
+- takeScreenshot: You.Profile--offline
+- tapOn: "Write.*"
+- waitForAnimationToEnd
+- takeScreenshot: Write.Composer--offline-open

@@ -1,0 +1,4 @@
+# Auth.Notices, session ended, part 1: sign in. Then suspend the account (admin:user:suspend) and run part 2.
+appId: com.yosephmas.echoapp
+---
+- runFlow: ../sign-in.yaml

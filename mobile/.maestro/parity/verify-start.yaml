@@ -1,0 +1,20 @@
+# Part 1 of sign-up with a code (local backend started with `npm run dev`, which logs codes).
+# Run with: maestro test -e EMAIL=<new address> verify-start.yaml, then read the code from the backend log
+# and run verify-finish.yaml with the same EMAIL and CODE.
+appId: com.yosephmas.echoapp
+---
+- runFlow: ../common/open-app.yaml
+- tapOn: "Create account"
+- extendedWaitUntil: { visible: "Join Echo", timeout: 10000 }
+- tapOn: "you@example.com"
+- inputText: ${EMAIL}
+- tapOn: "At least 10 characters"
+- inputText: "correct horse battery"
+- tapOn: "Continue"
+- extendedWaitUntil: { visible: "Check your email", timeout: 15000 }
+- takeScreenshot: Auth.VerifyEmail--waiting
+- inputText: "482"
+- takeScreenshot: Auth.VerifyEmail--typing
+- inputText: "000"
+- extendedWaitUntil: { visible: "That code isn't right.*", timeout: 10000 }
+- takeScreenshot: Auth.VerifyEmail--wrong

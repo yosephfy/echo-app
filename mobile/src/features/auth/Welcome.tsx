@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { View } from "react-native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { RootParams } from "../../app/types";
@@ -20,6 +20,8 @@ export function NoticeBanner() {
 export default function Welcome({ navigation }: NativeStackScreenProps<RootParams, "Welcome">) {
   const { colors } = useTheme();
   const notice = useAuth((s) => s.notice);
+  // A session that ended returns straight to Sign in, where the notice is shown (Auth.Notices).
+  useEffect(() => { if (notice === "SESSION_ENDED") navigation.navigate("SignIn"); }, [notice, navigation]);
   return (
     <Screen>
       <View style={{ flex: 1, padding: 24, justifyContent: "center", alignItems: "center", gap: 20 }}>

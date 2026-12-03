@@ -5,14 +5,14 @@ import { Button } from "./button";
 import { Ripple } from "./icons";
 import { Text } from "./text";
 import { useTheme } from "./theme";
-import { radius } from "./tokens";
+import { font, radius } from "./tokens";
 
 export function Banner({ text, tone = "info", style }: { text: string; tone?: "info" | "error"; style?: ViewStyle }) {
   const { colors } = useTheme();
   return (
     <View accessibilityRole={tone === "error" ? "alert" : undefined}
-      style={[{ backgroundColor: tone === "error" ? colors.errorSoft : colors.sunk, borderRadius: radius.md, padding: 12 }, style]}>
-      <Text variant="caption" tone={tone === "error" ? "error" : "ink"}>{text}</Text>
+      style={[{ backgroundColor: tone === "error" ? colors.errorSoft : colors.sunk, borderRadius: radius.md, paddingVertical: 10, paddingHorizontal: 14 }, style]}>
+      <Text variant="body" tone={tone === "error" ? "error" : "ink"} style={{ fontSize: 14, lineHeight: 19, fontFamily: font.sansMedium }}>{text}</Text>
     </View>
   );
 }

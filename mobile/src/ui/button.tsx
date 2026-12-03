@@ -1,5 +1,6 @@
 import React from "react";
 import { ActivityIndicator, Pressable, StyleSheet, View, ViewStyle } from "react-native";
+import { Icon, IconName } from "./icons";
 import { Text } from "./text";
 import { useTheme } from "./theme";
 import { font, radius } from "./tokens";
@@ -14,9 +15,10 @@ type Props = {
   block?: boolean;
   style?: ViewStyle;
   testID?: string;
+  icon?: IconName;
 };
 
-export function Button({ label, onPress, variant = "secondary", size = "md", disabled, loading, block, style, testID }: Props) {
+export function Button({ label, onPress, variant = "secondary", size = "md", disabled, loading, block, style, testID, icon }: Props) {
   const { colors } = useTheme();
   const off = disabled || loading;
   const bg =
@@ -46,7 +48,10 @@ export function Button({ label, onPress, variant = "secondary", size = "md", dis
       {loading ? (
         <ActivityIndicator color={colors.ink2} />
       ) : (
-        <Text style={{ fontFamily: font.sansSemi, fontSize: size === "sm" ? 14 : 16, color: off ? colors.ink2 : fg }}>{label}</Text>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          {icon ? <Icon name={icon} size={20} color={off ? colors.ink2 : fg} /> : null}
+          <Text style={{ fontFamily: font.sansSemi, fontSize: size === "sm" ? 14 : 16, color: off ? colors.ink2 : fg }}>{label}</Text>
+        </View>
       )}
     </Pressable>
   );

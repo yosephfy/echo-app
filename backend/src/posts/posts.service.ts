@@ -22,7 +22,7 @@ export type PostDto = {
   author: { id: string; handle: string; avatarId: string };
   createdAt: Date;
   counts: { likes: number; dislikes: number; caps: number; replies: number; saves: number };
-  me: { reaction: 'LIKE' | 'DISLIKE' | null; capped: boolean; saved: boolean; isAuthor: boolean };
+  me: { reaction: 'LIKE' | 'DISLIKE' | null; capped: boolean; saved: boolean; isAuthor: boolean; report: { reason: string | null } | null };
 };
 
 const include = {
@@ -52,7 +52,7 @@ export class PostsService {
   async hydrate(rows: PostRow[], viewerId: string): Promise<PostDto[]> {
     if (!rows.length) return [];
     const ids = rows.map((r) => r.id);
-    const [reacts, caps, replies, saves, mineReact, mineCap, mineSave] = await Promise.all([
+    const [reacts, caps, replies, saves, mineReact, mineCap, mineSave, mineReport] = await Promise.all([
       this.prisma.reaction.groupBy({ by: ['postId', 'type'], where: { postId: { in: ids } }, _count: { _all: true } }),
       this.prisma.cap.groupBy({ by: ['postId'], where: { postId: { in: ids } }, _count: { _all: true } }),
       this.prisma.reply.groupBy({ by: ['postId'], where: { postId: { in: ids } }, _count: { _all: true } }),
@@ -60,6 +60,7 @@ export class PostsService {
       this.prisma.reaction.findMany({ where: { postId: { in: ids }, userId: viewerId }, select: { postId: true, type: true } }),
       this.prisma.cap.findMany({ where: { postId: { in: ids }, userId: viewerId }, select: { postId: true } }),
       this.prisma.savedPost.findMany({ where: { postId: { in: ids }, userId: viewerId }, select: { postId: true } }),
+      this.prisma.report.findMany({ where: { postId: { in: ids }, userId: viewerId }, select: { postId: true, reason: true } }),
     ]);
     const count = (list: { postId: string; _count: { _all: number } }[], id: string) =>
       list.find((c) => c.postId === id)?._count._all ?? 0;
@@ -98,6 +99,8 @@ export class PostsService {
           capped: mineCap.some((m) => m.postId === r.id),
           saved: mineSave.some((m) => m.postId === r.id),
           isAuthor: r.authorId === viewerId,
+          // Only the reader's own report, so the app can show it was already sent.
+          report: (() => { const m = mineReport.find((x) => x.postId === r.id); return m ? { reason: m.reason } : null; })(),
         },
       });
     }
