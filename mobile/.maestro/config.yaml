@@ -1,0 +1,9 @@
+# Only the top-level flows run; files in common/ are pieces they include.
+flows:
+  - "*.yaml"
+executionOrder:
+  continueOnFailure: false
+  flowsOrder:
+    - welcome
+    - sign-in
+    - tabs-light

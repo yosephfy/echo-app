@@ -73,6 +73,18 @@ Refusals:
 
 Example: `npm run mobile:web -- --env dev`.
 
+### UI flows
+
+`mobile:e2e` runs the Maestro flows in `mobile/.maestro/` on the booted iOS simulator, in the order set in `mobile/.maestro/config.yaml`: `welcome` (the signed-out start and sign-in screens), `sign-in` (signs in as `demo@example.com`) and `tabs-light` (signs in, then screenshots the four tabs). It takes no arguments and changes nothing in the repository.
+
+Before it runs:
+- **Maestro:** Maestro is installed (`brew install mobile-dev-inc/tap/maestro`).
+- **Backend:** the local backend is running and seeded (`npm run dev`, `npm run dev:seed`).
+- **Metro:** Metro is serving on port 8081 against it (`npm run mobile:start -- --env local`).
+- **App:** a signed debug build of the app is installed on the simulator. An unsigned build (`CODE_SIGNING_ALLOWED=NO`) has no keychain access, so sign-in cannot save its token.
+
+Output: one line per step, then `[Passed] <flow> (<time>)` or `[Failed] <flow>` per flow and `<n>/<n> Flows Passed`. A JUnit report is written to `mobile/.maestro/report.xml` (ignored by git), and screenshots go to `~/.maestro/tests/<run>/`. Any failed flow exits 1.
+
 ## Admin
 
 Admin commands act on a database you choose with `--target local|dev|staging|production`. There is no default and no admin API. They reuse the backend's own service code, so an admin removal follows the same rules as the owner's delete.

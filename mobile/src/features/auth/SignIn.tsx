@@ -30,13 +30,13 @@ export default function SignIn({ navigation }: NativeStackScreenProps<RootParams
       const s = await api.post<Session>("/auth/login", { email: email.trim(), password });
       await signIn(s.access_token, s.user);
     } catch (e) {
-      setError(e instanceof ApiError ? e : new ApiError(0, "Something went wrong. Try again."));
+      setError(e instanceof ApiError ? e : new ApiError(-1, "Something went wrong. Try again."));
     } finally { setBusy(false); }
   }
 
   return (
     <FormScreen top={<TopBar title="Sign in" onBack={() => navigation.goBack()} />}
-      bottom={<Button label={busy ? "Signing in…" : "Sign in"} variant="primary" block disabled={!ready} loading={busy} onPress={submit} />}>
+      bottom={<Button testID="sign-in-submit" label={busy ? "Signing in…" : "Sign in"} variant="primary" block disabled={!ready} loading={busy} onPress={submit} />}>
       <ScrollBody>
         <Text variant="display">Welcome back</Text>
         <NoticeBanner />

@@ -29,7 +29,7 @@ export default function SignUp({ navigation }: NativeStackScreenProps<RootParams
       await api.post("/auth/register/start", { email: email.trim(), password });
       navigation.navigate("VerifyEmail", { email: email.trim().toLowerCase() });
     } catch (e) {
-      setError(e instanceof ApiError ? e : new ApiError(0, "Something went wrong. Try again."));
+      setError(e instanceof ApiError ? e : new ApiError(-1, "Something went wrong. Try again."));
     } finally { setBusy(false); }
   }
 

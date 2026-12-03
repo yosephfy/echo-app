@@ -1,0 +1,14 @@
+# Starts the development build signed out and loads the JavaScript from Metro on this machine.
+# A clean launch shows the dev client's launcher, so the flow opens the Metro URL directly.
+appId: com.yosephmas.echoapp
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- openLink: "com.yosephmas.echoapp://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081"
+- tapOn:
+    text: "Continue"
+    optional: true
+- extendedWaitUntil:
+    visible: "Create account"
+    timeout: 120000

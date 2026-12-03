@@ -33,7 +33,7 @@ export default function ForgotPassword({ navigation }: NativeStackScreenProps<Ro
     return () => clearTimeout(t);
   }, [wait]);
 
-  const fail = (e: unknown) => setError(e instanceof ApiError ? e : new ApiError(0, "Something went wrong. Try again."));
+  const fail = (e: unknown) => setError(e instanceof ApiError ? e : new ApiError(-1, "Something went wrong. Try again."));
 
   async function sendCode(resend = false) {
     setBusy(true); setError(null);
