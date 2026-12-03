@@ -1,8 +1,9 @@
 import { useQueryClient } from "@tanstack/react-query";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
+import { useOffline } from "../../lib/useOffline";
 import React, { useEffect } from "react";
 import { ActivityIndicator, FlatList, Pressable, View } from "react-native";
-import { api, ApiError } from "../../api/client";
+import { api } from "../../api/client";
 import { useActivity } from "../../api/queries";
 import type { ActivityItem } from "../../api/types";
 import type { RootParams } from "../../app/types";
@@ -43,7 +44,7 @@ export default function ActivityScreen({ navigation }: NativeStackScreenProps<Ro
   const qc = useQueryClient();
   const q = useActivity();
   const items = q.data?.pages.flatMap((p) => p.items) ?? [];
-  const offline = q.isError && q.error instanceof ApiError && q.error.offline;
+  const offline = useOffline() && !!q.data;
 
   // Opening the screen marks everything seen; items keep their "new" wash until it closes.
   useEffect(() => {

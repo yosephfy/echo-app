@@ -1,5 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
+import { useOffline } from "../../lib/useOffline";
 import React, { useState } from "react";
 import { Pressable, View } from "react-native";
 import { api, ApiError, errorText } from "../../api/client";
@@ -90,6 +91,7 @@ export default function PostDetail({ navigation, route }: NativeStackScreenProps
     } catch (e) { toast.show(errorText(e)); }
   }
 
+  const offline = useOffline();
   const unavailable = post.isError && post.error instanceof ApiError && post.error.status === 404;
   if (unavailable) {
     return (
@@ -113,10 +115,10 @@ export default function PostDetail({ navigation, route }: NativeStackScreenProps
           {sendError ? <Banner tone="error" text={sendError} /> : null}
           <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 8 }}>
             <View style={{ flex: 1 }}>
-              <Field value={text} onChangeText={setText} placeholder={advice ? "Share what helped you" : "Reply"} multiline={false} maxLength={RULES.reply.textMax}
+              <Field value={text} onChangeText={setText} placeholder={offline ? "Reconnect to reply" : advice ? "Share what helped you" : "Reply"} editable={!offline} multiline={false} maxLength={RULES.reply.textMax}
                 counter={text.length > 0 ? `${text.length} / ${RULES.reply.textMax.toLocaleString()}` : undefined} />
             </View>
-            <Pressable accessibilityRole="button" accessibilityLabel="Send reply" disabled={!text.trim() || sending} onPress={send}
+            <Pressable accessibilityRole="button" accessibilityLabel="Send reply" disabled={!text.trim() || sending || offline} onPress={send}
               style={{ width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center", backgroundColor: text.trim() ? colors.primary : colors.sunk, marginBottom: text.length > 0 ? 22 : 0 }}>
               <Icon name="send" color={text.trim() ? colors.onPrimary : colors.ink2} />
             </Pressable>
@@ -124,6 +126,7 @@ export default function PostDetail({ navigation, route }: NativeStackScreenProps
         </View>
       ) : null}>
       <ScrollBody>
+        {offline && p ? <Banner text="You're offline. Showing what's saved on this device." /> : null}
         {!p ? <><Skeleton height={40} /><Skeleton height={14} /><Skeleton height={14} /></> : (
           <PostCard post={p} flat
             onAuthor={() => navigation.navigate("Author", { handle: p.author.handle })}
@@ -137,7 +140,7 @@ export default function PostDetail({ navigation, route }: NativeStackScreenProps
         )}
         <Text variant="section">Replies · {replies.data?.items.length ?? p?.counts.replies ?? 0}</Text>
         {replies.isLoading ? <Skeleton height={50} /> : null}
-        {replies.isError ? <Banner tone="error" text="Couldn't load replies." /> : null}
+        {replies.isError && !offline ? <Banner tone="error" text="Couldn't load replies." /> : null}
         {replies.data?.items.length === 0 ? <Text tone="muted">No replies yet. Start the conversation.</Text> : null}
         {replies.data?.items.map((r) => (
           <View key={r.id} style={{ flexDirection: "row", gap: 10 }}>

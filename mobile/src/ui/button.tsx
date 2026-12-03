@@ -57,10 +57,10 @@ export function Button({ label, onPress, variant = "secondary", size = "md", dis
   );
 }
 
-export function IconButton({ children, onPress, label, size = 44 }: { children: React.ReactNode; onPress?: () => void; label: string; size?: number }) {
+export function IconButton({ children, onPress, label, size = 44, disabled }: { children: React.ReactNode; onPress?: () => void; label: string; size?: number; disabled?: boolean }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={4}
-      style={({ pressed }) => ({ width: size, height: size, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.6 : 1 })}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress} hitSlop={4}
+      style={({ pressed }) => ({ width: size, height: size, alignItems: "center", justifyContent: "center", opacity: disabled ? 0.4 : pressed ? 0.6 : 1 })}>
       <View>{children}</View>
     </Pressable>
   );

@@ -1,8 +1,8 @@
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import { useOffline } from "../../lib/useOffline";
 import React, { useEffect, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
-import { ApiError } from "../../api/client";
 import { useSearch, useSuggestions } from "../../api/queries";
 import type { RootParams } from "../../app/types";
 import { joinedMonth } from "../../lib/time";
@@ -49,15 +49,17 @@ export default function ExploreScreen() {
 
   const r = search.data;
   const none = r && !r.moods.length && !r.hashtags.length && !r.people.length && !r.posts.length;
-  const offline = (search.error instanceof ApiError && search.error.offline) || (suggestions.error instanceof ApiError && suggestions.error.offline);
+  const offline = useOffline();
 
   return (
     <Screen edges={["top"]}>
       <TitleBar title="Explore" />
+      {offline ? <View style={{ paddingHorizontal: 16, paddingBottom: 12 }}><Banner text="You're offline. Search needs a connection." /></View> : null}
       <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}><SearchField value={input} onChangeText={setInput} placeholder="Search posts, hashtags, moods, people" /></View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingTop: 4, gap: 12, flexGrow: 1 }}>
-        {offline ? <Banner text="Reconnect to search. Posts you've already opened stay available in Read." /> : null}
-        {!q ? (
+        {offline && (q ? !search.data : !suggestions.data) ? (
+          <EmptyState dashed title="Reconnect to search" body="Posts you've already opened stay available in Read." />
+        ) : !q ? (
           suggestions.isLoading ? <><Skeleton height={30} /><Skeleton height={30} /></> : suggestions.data ? (
             suggestions.data.hashtags.length ? (
               <>

@@ -89,10 +89,9 @@ export default function YouScreen() {
             {me.bio ? <Icon name="pencil" size={14} color={colors.ink2} /> : null}
           </Pressable>
         )}
-        {edits.error ? <Banner tone={edits.error.offline ? "info" : "error"} style={{ alignSelf: "stretch" }}
-          text={edits.error.offline ? "You're offline. Changes to your profile need a connection." : "Couldn't save that change. Nothing was changed."} /> : null}
+        {edits.error && !edits.error.offline ? <Banner tone="error" style={{ alignSelf: "stretch" }} text="Couldn't save that change. Nothing was changed." /> : null}
       </View>
-      {tab === "posts" ? (
+      {tab === "posts" && cooldown.data ? (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: colors.primarySoft, borderRadius: radius.lg, paddingVertical: 10, paddingHorizontal: 14 }}>
           <Ripple size={28} color={colors.primary} />
           <Text variant="label">{opens ? `Your next post opens at ${clockTime(opens)}` : "You can post now"}</Text>
@@ -108,6 +107,7 @@ export default function YouScreen() {
     <Screen edges={["top"]}>
       <TitleBar title="You" right={<IconButton label="Settings" onPress={() => navigation.navigate("Settings")}><Icon name="gear" color={colors.ink} /></IconButton>} />
       <PostList query={tab === "posts" ? posts : saved} header={header}
+        offlineText={tab === "posts" ? "You're offline. Changes to your profile need a connection." : "You're offline. Showing what's saved on this device."}
         empty={tab === "posts"
           ? <EmptyState plain title="You haven't posted yet" body="When you have something to put down, tap the + button." />
           : <EmptyState plain title="Nothing saved yet" body="Tap the bookmark on a post to keep it here. Only you can see what you save." />} />

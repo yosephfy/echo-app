@@ -31,11 +31,11 @@ export function Skeleton({ width, height = 14, style, round }: { width?: number 
   return <Animated.View style={[{ width: width ?? "100%", height, backgroundColor: colors.sunk, borderRadius: round ? height / 2 : 6, opacity: v }, style]} />;
 }
 
-export function EmptyState({ title, body, action, onAction, error, plain }: { title: string; body?: string; action?: string; onAction?: () => void; error?: boolean; plain?: boolean }) {
+export function EmptyState({ title, body, action, onAction, error, plain, dashed }: { title: string; body?: string; action?: string; onAction?: () => void; error?: boolean; plain?: boolean; dashed?: boolean }) {
   const { colors } = useTheme();
   return (
     <View style={styles.empty}>
-      {plain ? null : <Ripple size={64} color={error ? colors.error : colors.primary} dashed={error} />}
+      {plain ? null : <Ripple size={64} color={error ? colors.error : colors.primary} dashed={error || dashed} />}
       <Text variant="title" style={{ textAlign: "center" }}>{title}</Text>
       {body ? <Text tone="muted" style={{ textAlign: "center" }}>{body}</Text> : null}
       {action ? <Button label={action} onPress={onAction} variant={error ? "primary" : "secondary"} /> : null}

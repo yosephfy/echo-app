@@ -34,7 +34,7 @@ export default function AuthorProfile({ navigation, route }: NativeStackScreenPr
   if (profile.isError && profile.error instanceof ApiError && profile.error.status === 404) {
     return <Screen><TopBar title="Profile" onBack={() => navigation.goBack()} /><EmptyState title="This profile isn't available" body="The account may have been deleted." action="Back" onAction={() => navigation.goBack()} /></Screen>;
   }
-  if (profile.isError) {
+  if (profile.isError && !p) {
     return <Screen><TopBar title="Profile" onBack={() => navigation.goBack()} /><EmptyState error title="Couldn't load this profile" action="Try again" onAction={() => profile.refetch()} /></Screen>;
   }
 
@@ -75,7 +75,7 @@ export default function AuthorProfile({ navigation, route }: NativeStackScreenPr
       <TopBar title={handle} onBack={() => navigation.goBack()}
         right={p && p.id !== me?.id ? <IconButton label="More" onPress={() => setMenu(true)}><Icon name="more" color={colors.ink} /></IconButton> : null} />
       {p?.relation === "BLOCK" ? <View style={{ padding: 16 }}>{header}</View> : (
-        <PostList query={posts} header={header} empty={<EmptyState title="No posts yet" body={`${handle} hasn't published anything.`} />} />
+        <PostList query={posts} header={header} offlineText="You're offline. Showing what's saved on this device." empty={<EmptyState title="No posts yet" body={`${handle} hasn't published anything.`} />} />
       )}
       {p ? <SafetySheets person={{ id: p.id, handle: p.handle }} open={menu} onClose={() => setMenu(false)} onDone={() => { void qc.invalidateQueries(); }} /> : null}
     </Screen>
