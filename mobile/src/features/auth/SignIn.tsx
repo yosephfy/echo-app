@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { View } from "react-native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { api, ApiError } from "../../api/client";
 import type { Session } from "../../api/types";
@@ -10,11 +11,14 @@ import { Field, PasswordField } from "../../ui/inputs";
 import { ScrollBody, TopBar } from "../../ui/layout";
 import { FormScreen } from "../../ui/screens";
 import { Text } from "../../ui/text";
+import { useTheme } from "../../ui/theme";
+import { font } from "../../ui/tokens";
 import { NoticeBanner } from "./Welcome";
 
 export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function SignIn({ navigation }: NativeStackScreenProps<RootParams, "SignIn">) {
+  const { colors } = useTheme();
   const signIn = useAuth((s) => s.signIn);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -47,7 +51,10 @@ export default function SignIn({ navigation }: NativeStackScreenProps<RootParams
           error={emailBad ? "Enter an email like name@example.com." : null} valid={EMAIL_RE.test(email.trim())} />
         <PasswordField label="Password" value={password} onChangeText={setPassword} placeholder="Your password" autoComplete="current-password" />
         <Button label="Forgot password?" variant="ghost" onPress={() => navigation.navigate("ForgotPassword")} style={{ alignSelf: "center" }} />
-        <Button label="New to Echo? Create an account" variant="ghost" onPress={() => navigation.navigate("SignUp")} style={{ alignSelf: "center" }} />
+        <View style={{ flex: 1 }} />
+        <Text variant="caption" style={{ textAlign: "center" }}>
+          New to Echo? <Text variant="caption" accessibilityRole="link" onPress={() => navigation.navigate("SignUp")} style={{ fontFamily: font.sansBold, color: colors.primaryInk }}>Create an account</Text>
+        </Text>
       </ScrollBody>
     </FormScreen>
   );

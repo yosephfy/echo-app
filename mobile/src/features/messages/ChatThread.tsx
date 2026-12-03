@@ -10,7 +10,8 @@ import { pickPhotos, uploadPhoto } from "../../api/upload";
 import type { RootParams } from "../../app/types";
 import { useAuth } from "../../lib/auth";
 import { RULES } from "../../lib/rules";
-import { clockTime } from "../../lib/time";
+import { clockTime, dayLabel } from "../../lib/time";
+import { Avatar } from "../../ui/avatar";
 import { IconButton } from "../../ui/button";
 import { Banner, EmptyState, Skeleton } from "../../ui/feedback";
 import { Icon } from "../../ui/icons";
@@ -23,7 +24,7 @@ import { SafetySheets } from "../safety/relations";
 type Local = MessageItem & { local?: "sending" | "failed"; token?: string; photoUri?: string };
 
 export default function ChatThread({ navigation, route }: NativeStackScreenProps<RootParams, "ChatThread">) {
-  const { id, peerId, peerHandle } = route.params;
+  const { id, peerId, peerHandle, peerAvatarId } = route.params;
   const { colors } = useTheme();
   const qc = useQueryClient();
   const me = useAuth((s) => s.user)!;
@@ -85,7 +86,12 @@ export default function ChatThread({ navigation, route }: NativeStackScreenProps
     <Screen>
       <TopBar onBack={() => navigation.goBack()}
         left={<IconButton label="Back" onPress={() => navigation.goBack()}><Icon name="back" color={colors.ink} /></IconButton>}
-        title={peerHandle}
+        center={(
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 10, flexShrink: 1 }}>
+            {peerAvatarId ? <Avatar id={peerAvatarId} size={32} /> : null}
+            <Text variant="bodyStrong" numberOfLines={1} style={{ fontSize: 15 }}>{peerHandle ?? ""}</Text>
+          </View>
+        )}
         right={<IconButton label="More" onPress={() => setMenu(true)}><Icon name="more" color={colors.ink} /></IconButton>} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         {banner ? <View style={{ paddingHorizontal: 16 }}><Banner text={banner.text} tone={banner.error ? "error" : "info"} /></View> : null}
@@ -93,31 +99,50 @@ export default function ChatThread({ navigation, route }: NativeStackScreenProps
         {q.isLoading ? <View style={{ padding: 16, gap: 12 }}><Skeleton height={36} width="60%" /><Skeleton height={36} width="50%" /></View>
           : q.isError && !items.length ? <EmptyState error title="Couldn't load messages" action="Try again" onAction={() => q.refetch()} />
           : (
-            <FlatList inverted data={items} keyExtractor={(m) => m.id} contentContainerStyle={{ padding: 16, gap: 6 }}
-              ListEmptyComponent={<View style={{ transform: [{ scaleY: -1 }] }}><EmptyState title="No messages yet" body={`Say hello to ${peerHandle ?? "them"}.`} /></View>}
+            !items.length ? (
+              <View style={{ paddingTop: 24 }}><EmptyState title="No messages yet" body={`Say hello to ${peerHandle ?? "them"}.`} /></View>
+            ) : (
+            <FlatList inverted data={items} keyExtractor={(m) => m.id} contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 8, gap: 6 }}
               onEndReached={() => q.hasNextPage && q.fetchNextPage()}
-              renderItem={({ item }) => {
+              renderItem={({ item, index }) => {
                 const mine = item.authorId === me.id;
                 const uri = item.photoUri ?? (item.attachmentUrl ? `${BASE_URL}${item.attachmentUrl}` : null);
+                // The list is newest first: index - 1 is the next message, index + 1 the previous one.
+                const next = items[index - 1];
+                const prev = items[index + 1];
+                const day = (m: Local) => new Date(m.createdAt).toDateString();
+                const newDay = !prev || day(prev) !== day(item);
+                const endOfRun = !next || next.authorId !== item.authorId || day(next) !== day(item)
+                  || new Date(next.createdAt).getTime() - new Date(item.createdAt).getTime() > 5 * 60_000;
+                const showMeta = item.local === "failed" || endOfRun;
                 return (
-                  <View style={{ alignItems: mine ? "flex-end" : "flex-start", gap: 2 }}>
-                    <View style={{ maxWidth: "82%", borderRadius: 18, padding: uri && !item.body ? 3 : 12, backgroundColor: mine ? colors.primary : colors.raised, borderWidth: mine ? 0 : 1, borderColor: colors.line, opacity: item.local === "sending" ? 0.6 : 1 }}>
+                  <View style={{ gap: 6 }}>
+                    {newDay ? <Text variant="small" tone="muted" style={{ alignSelf: "center", paddingTop: 8, paddingBottom: 4 }}>{dayLabel(item.createdAt)}</Text> : null}
+                    <View style={{ maxWidth: "78%", alignSelf: mine ? "flex-end" : "flex-start", borderRadius: 18, padding: uri && !item.body ? 4 : undefined,
+                      paddingVertical: uri && !item.body ? undefined : 10, paddingHorizontal: uri && !item.body ? undefined : 14,
+                      borderBottomRightRadius: mine ? 6 : 18, borderBottomLeftRadius: mine ? 18 : 6,
+                      backgroundColor: mine ? colors.primary : colors.raised, borderWidth: mine ? 0 : 1, borderColor: colors.line,
+                      opacity: item.local === "sending" ? 0.6 : 1, outlineWidth: item.local === "failed" ? 2 : 0, outlineColor: colors.error, outlineOffset: 1 }}>
                       {uri ? (
                         <Pressable accessibilityRole="imagebutton" accessibilityLabel="Open photo" onPress={() => navigation.navigate("PhotoViewer", { url: uri, title: `${mine ? "You" : peerHandle} · ${clockTime(new Date(item.createdAt))}` })}>
-                          <Image source={{ uri, headers: item.photoUri ? undefined : authHeaders }} style={{ width: 200, height: 200, borderRadius: 15 }} resizeMode="cover" />
+                          <Image source={{ uri, headers: item.photoUri ? undefined : authHeaders }} style={{ width: 200, height: 200, borderRadius: 14 }} resizeMode="cover" />
                         </Pressable>
                       ) : null}
-                      {item.body ? <Text style={{ color: mine ? colors.onPrimary : colors.ink }}>{item.body}</Text> : null}
+                      {item.body ? <Text style={{ fontSize: 15, lineHeight: 20, color: mine ? colors.onPrimary : colors.ink }}>{item.body}</Text> : null}
                     </View>
-                    <Text variant="small" tone={item.local === "failed" ? "error" : "muted"} onPress={item.local === "failed" ? () => { setPending((c) => c.map((p) => (p.id === item.id ? { ...p, local: "sending" } : p))); void deliver(item); } : undefined}>
-                      {item.local === "failed" ? "Not sent. Tap to try again." : clockTime(new Date(item.createdAt))}
-                    </Text>
+                    {showMeta ? (
+                      <Text variant="small" tone={item.local === "failed" ? "error" : "muted"} style={{ fontSize: 11, alignSelf: mine ? "flex-end" : "flex-start", marginHorizontal: 4, marginBottom: 6 }}
+                        onPress={item.local === "failed" ? () => { setPending((c) => c.map((p) => (p.id === item.id ? { ...p, local: "sending" } : p))); void deliver(item); } : undefined}>
+                        {item.local === "failed" ? "Not sent. Tap to try again." : clockTime(new Date(item.createdAt))}
+                      </Text>
+                    ) : null}
                   </View>
                 );
               }} />
+            )
           )}
-        <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 8, padding: 12, borderTopWidth: 1, borderTopColor: colors.line }}>
-          <IconButton label="Add photo" onPress={addPhoto}><Icon name="photo" color={colors.ink2} /></IconButton>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, paddingVertical: 10, borderTopWidth: 1, borderTopColor: colors.line }}>
+          <IconButton label="Add photo" onPress={addPhoto}><Icon name="image" color={colors.ink} /></IconButton>
           <View style={{ flex: 1 }}><Field value={text} onChangeText={setText} placeholder="Message" maxLength={RULES.message.max} multiline={false} /></View>
           <Pressable accessibilityRole="button" accessibilityLabel="Send" disabled={!text.trim()} onPress={() => { send(text.trim()); setText(""); }}
             style={{ width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center", backgroundColor: text.trim() ? colors.primary : colors.sunk }}>

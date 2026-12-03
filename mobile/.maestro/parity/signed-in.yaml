@@ -22,8 +22,10 @@ appId: com.yosephmas.echoapp
 - tapOn: "More"
 - takeScreenshot: Read.ReportPost--menu
 - tapOn: "Report post"
+- extendedWaitUntil: { visible: "Send report", timeout: 10000 }
+- waitForAnimationToEnd
 - takeScreenshot: Read.ReportPost--form
-- tapOn: "Back"
+- tapOn: "Close"
 - tapOn: "Back"
 # Profile.Author and Safety.Block
 - tapOn: "SundayFern17's profile"
@@ -37,11 +39,12 @@ appId: com.yosephmas.echoapp
 - tapOn: "Back"
 # Explore.Search
 - tapOn: "Explore"
-- extendedWaitUntil: { visible: "Search moods.*", timeout: 10000 }
+- extendedWaitUntil: { visible: "Search posts.*", timeout: 10000 }
 - takeScreenshot: Explore.Search--default
-- tapOn: "Search moods.*"
+- tapOn: "Search posts.*"
 - inputText: "family"
-- hideKeyboard
+- pressKey: Enter
+- waitForAnimationToEnd
 - takeScreenshot: Explore.Search--results
 # Messages
 - tapOn: "Messages"
@@ -56,6 +59,7 @@ appId: com.yosephmas.echoapp
 - takeScreenshot: Messages.Thread--empty
 - tapOn: "Message"
 - inputText: "Thank you for the advice yesterday."
+- waitForAnimationToEnd
 - tapOn: "Send"
 - hideKeyboard
 - takeScreenshot: Messages.Thread--sent
@@ -76,10 +80,12 @@ appId: com.yosephmas.echoapp
 - takeScreenshot: Read.DeletePost--confirm
 - tapOn: "Keep post"
 - tapOn: "Share what helped you|Reply"
-- inputText: "Thank you both."
+- inputText: "Thank you both"
+- waitForAnimationToEnd
 - tapOn: "Send reply"
+- extendedWaitUntil: { visible: "Thank you both", timeout: 10000 }
 - hideKeyboard
-- scrollUntilVisible: { element: "Thank you both.", direction: DOWN }
+- scrollUntilVisible: { element: "Thank you both", direction: DOWN }
 - takeScreenshot: Read.DeleteReply--own-reply
 - tapOn: "Delete reply"
 - takeScreenshot: Read.DeleteReply--confirm
@@ -87,6 +93,7 @@ appId: com.yosephmas.echoapp
 - tapOn: "Back"
 # Settings
 - tapOn: "Settings"
+- waitForAnimationToEnd
 - takeScreenshot: Settings.Home--default
 - tapOn: "Change password|Password"
 - takeScreenshot: Settings.Password--default
@@ -110,11 +117,12 @@ appId: com.yosephmas.echoapp
 - tapOn: "Back"
 # Write.Composer, then publish so Nav.WriteButton shows the locked ring
 - tapOn: "Write"
-- extendedWaitUntil: { visible: "What's on your mind?", timeout: 10000 }
+- extendedWaitUntil: { visible: { id: "composer-text" }, timeout: 10000 }
 - takeScreenshot: Write.Composer--empty
-- tapOn: "What's on your mind?"
+- tapOn: { id: "composer-text" }
 - inputText: "Walked to the river before work. It helped."
 - tapOn: "One word, like restless"
 - inputText: "calm"
-- hideKeyboard
+- tapOn: "Looking for advice"
+- waitForAnimationToEnd
 - takeScreenshot: Write.Composer--filled
