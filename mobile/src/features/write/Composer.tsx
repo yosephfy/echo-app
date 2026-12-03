@@ -199,6 +199,7 @@ export default function Composer({ navigation }: NativeStackScreenProps<RootPara
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingRight: 16 }}>
               {photos.map((p, i) => (
                 <View key={p.id} style={{ gap: 4, alignItems: "flex-start" }}>
+                  <View>
                   <Pressable accessibilityRole="button" accessibilityLabel={`Photo ${i + 1}`} onPress={() => (p.status === "failed" ? startUpload(p) : setSelected(selected === p.id ? null : p.id))}
                     style={{ width: 88, height: 88, borderRadius: radius.md, overflow: "hidden", backgroundColor: colors.sunk, borderWidth: selected === p.id ? 2 : 0, borderColor: colors.primary }}>
                     <Image source={{ uri: p.uri }} style={[StyleSheet.absoluteFill, p.status !== "done" && { opacity: 0.5 }]} />
@@ -206,6 +207,12 @@ export default function Composer({ navigation }: NativeStackScreenProps<RootPara
                       <Text variant="small" style={{ color: "#fff", fontWeight: "700" }}>{i + 1}</Text>
                     </View>
                   </Pressable>
+                  <Pressable accessibilityRole="button" accessibilityLabel={`Remove photo ${i + 1}`} hitSlop={8}
+                    onPress={() => { setPhotos((c) => c.filter((x) => x.id !== p.id)); if (selected === p.id) setSelected(null); }}
+                    style={{ position: "absolute", right: 6, top: 6, width: 22, height: 22, borderRadius: 11, backgroundColor: "rgba(0,0,0,0.6)", alignItems: "center", justifyContent: "center" }}>
+                    <Text variant="small" style={{ color: "#fff", fontWeight: "700", lineHeight: 16 }}>×</Text>
+                  </Pressable>
+                  </View>
                   <Text variant="caption" tone={p.status === "failed" ? "error" : "muted"}>{p.status === "uploading" ? "Uploading…" : p.status === "failed" ? "Failed, tap to retry" : "Uploaded"}</Text>
                 </View>
               ))}

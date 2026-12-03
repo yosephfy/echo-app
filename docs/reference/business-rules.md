@@ -45,7 +45,7 @@ Echo requires an account for everything except the legal pages. Public profile a
 ## Mute and block
 
 - **Mute** hides a person's posts and replies from you. Nothing else changes and they can still message you.
-- **Block** hides both people's posts, replies and profiles from each other, refuses messages both ways and removes the chat from both lists. Unblocking restores the chat.
+- **Block** hides both people's posts and replies from each other, refuses messages both ways and removes the chat from both lists. The blocked person can't open the blocker's profile; the blocker still sees the blocked person's name card (no posts or mood words) with Unblock. Unblocking restores the chat.
 - Neither action tells the other person. Both are listed and undone from Settings.
 
 ## Activity
