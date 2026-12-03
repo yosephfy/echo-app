@@ -29,13 +29,14 @@ export default function MessagesList() {
   const [search, setSearch] = useState("");
   const term = search.trim().toLowerCase();
   const items = useMemo(() => (term ? all.filter((c) => (c.peer?.handle ?? "").toLowerCase().includes(term) || (c.last?.body ?? "").toLowerCase().includes(term)) : all), [all, term]);
-  const offline = useOffline() && !!q.data;
+  const isOffline = useOffline();
+  const offline = isOffline && !!q.data;
 
   useEffect(() => onSocket("conversation:updated", () => { void qc.invalidateQueries({ queryKey: ["chats"] }); }), [qc]);
 
   return (
     <Screen edges={["top"]}>
-      <TitleBar title="Messages" right={<IconButton label="New message" onPress={() => navigation.navigate("NewChat")}><Icon name="plus" color={colors.ink} /></IconButton>} />
+      <TitleBar title="Messages" right={<IconButton label="New message" disabled={isOffline} onPress={() => navigation.navigate("NewChat")}><Icon name="plus" color={colors.ink} /></IconButton>} />
       <View style={{ paddingHorizontal: 16, paddingBottom: 4 }}><SearchField value={search} onChangeText={setSearch} placeholder="Search by handle or message…" /></View>
       {q.isLoading ? <View style={{ padding: 16, gap: 16 }}><Skeleton height={44} /><Skeleton height={44} /><Skeleton height={44} /></View>
         : q.isError && !all.length ? <EmptyState error title="Couldn't load chats" body="Check your connection and try again." action="Try again" onAction={() => q.refetch()} />

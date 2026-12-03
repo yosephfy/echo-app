@@ -12,7 +12,7 @@ Only three exist, and each board's title carries its status.
 | --- | --- | --- |
 | **Draft** | Sandbox | Exploration. Nobody builds from it. It may be incomplete. |
 | **Approved** | App | the user signed off in chat. The code does not match yet, so code is owed. |
-| **Shipped** | App | The board matches the app, checked in every theme. |
+| **Shipped** | App | The board matches the app, checked in every theme the current plan covers (light for now; dark comes with a later plan). |
 
 A session builds only from Approved boards. With none, it drafts one and stops for approval.
 
