@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import React, { useEffect, useMemo, useState } from "react";
-import { FlatList, Image, Pressable, View } from "react-native";
+import { FlatList, Image, KeyboardAvoidingView, Platform, Pressable, View } from "react-native";
 import { api, ApiError, BASE_URL, getApiToken } from "../../api/client";
 import { useMessages } from "../../api/queries";
 import { getSocket, onSocket } from "../../api/socket";
@@ -87,42 +87,44 @@ export default function ChatThread({ navigation, route }: NativeStackScreenProps
         left={<IconButton label="Back" onPress={() => navigation.goBack()}><Icon name="back" color={colors.ink} /></IconButton>}
         title={peerHandle}
         right={<IconButton label="More" onPress={() => setMenu(true)}><Icon name="more" color={colors.ink} /></IconButton>} />
-      {banner ? <View style={{ paddingHorizontal: 16 }}><Banner text={banner.text} tone={banner.error ? "error" : "info"} /></View> : null}
-      {offline ? <View style={{ paddingHorizontal: 16 }}><Banner text="You're offline. Messages will send when you're back online." /></View> : null}
-      {q.isLoading ? <View style={{ padding: 16, gap: 12 }}><Skeleton height={36} width="60%" /><Skeleton height={36} width="50%" /></View>
-        : q.isError && !items.length ? <EmptyState error title="Couldn't load messages" action="Try again" onAction={() => q.refetch()} />
-        : (
-          <FlatList inverted data={items} keyExtractor={(m) => m.id} contentContainerStyle={{ padding: 16, gap: 6 }}
-            ListEmptyComponent={<View style={{ transform: [{ scaleY: -1 }] }}><EmptyState title="No messages yet" body={`Say hello to ${peerHandle ?? "them"}.`} /></View>}
-            onEndReached={() => q.hasNextPage && q.fetchNextPage()}
-            renderItem={({ item }) => {
-              const mine = item.authorId === me.id;
-              const uri = item.photoUri ?? (item.attachmentUrl ? `${BASE_URL}${item.attachmentUrl}` : null);
-              return (
-                <View style={{ alignItems: mine ? "flex-end" : "flex-start", gap: 2 }}>
-                  <View style={{ maxWidth: "82%", borderRadius: 18, padding: uri && !item.body ? 3 : 12, backgroundColor: mine ? colors.primary : colors.raised, borderWidth: mine ? 0 : 1, borderColor: colors.line, opacity: item.local === "sending" ? 0.6 : 1 }}>
-                    {uri ? (
-                      <Pressable accessibilityRole="imagebutton" accessibilityLabel="Open photo" onPress={() => navigation.navigate("PhotoViewer", { url: uri, title: `${mine ? "You" : peerHandle} · ${clockTime(new Date(item.createdAt))}` })}>
-                        <Image source={{ uri, headers: item.photoUri ? undefined : authHeaders }} style={{ width: 200, height: 200, borderRadius: 15 }} resizeMode="cover" />
-                      </Pressable>
-                    ) : null}
-                    {item.body ? <Text style={{ color: mine ? colors.onPrimary : colors.ink }}>{item.body}</Text> : null}
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+        {banner ? <View style={{ paddingHorizontal: 16 }}><Banner text={banner.text} tone={banner.error ? "error" : "info"} /></View> : null}
+        {offline ? <View style={{ paddingHorizontal: 16 }}><Banner text="You're offline. Messages will send when you're back online." /></View> : null}
+        {q.isLoading ? <View style={{ padding: 16, gap: 12 }}><Skeleton height={36} width="60%" /><Skeleton height={36} width="50%" /></View>
+          : q.isError && !items.length ? <EmptyState error title="Couldn't load messages" action="Try again" onAction={() => q.refetch()} />
+          : (
+            <FlatList inverted data={items} keyExtractor={(m) => m.id} contentContainerStyle={{ padding: 16, gap: 6 }}
+              ListEmptyComponent={<View style={{ transform: [{ scaleY: -1 }] }}><EmptyState title="No messages yet" body={`Say hello to ${peerHandle ?? "them"}.`} /></View>}
+              onEndReached={() => q.hasNextPage && q.fetchNextPage()}
+              renderItem={({ item }) => {
+                const mine = item.authorId === me.id;
+                const uri = item.photoUri ?? (item.attachmentUrl ? `${BASE_URL}${item.attachmentUrl}` : null);
+                return (
+                  <View style={{ alignItems: mine ? "flex-end" : "flex-start", gap: 2 }}>
+                    <View style={{ maxWidth: "82%", borderRadius: 18, padding: uri && !item.body ? 3 : 12, backgroundColor: mine ? colors.primary : colors.raised, borderWidth: mine ? 0 : 1, borderColor: colors.line, opacity: item.local === "sending" ? 0.6 : 1 }}>
+                      {uri ? (
+                        <Pressable accessibilityRole="imagebutton" accessibilityLabel="Open photo" onPress={() => navigation.navigate("PhotoViewer", { url: uri, title: `${mine ? "You" : peerHandle} · ${clockTime(new Date(item.createdAt))}` })}>
+                          <Image source={{ uri, headers: item.photoUri ? undefined : authHeaders }} style={{ width: 200, height: 200, borderRadius: 15 }} resizeMode="cover" />
+                        </Pressable>
+                      ) : null}
+                      {item.body ? <Text style={{ color: mine ? colors.onPrimary : colors.ink }}>{item.body}</Text> : null}
+                    </View>
+                    <Text variant="small" tone={item.local === "failed" ? "error" : "muted"} onPress={item.local === "failed" ? () => { setPending((c) => c.map((p) => (p.id === item.id ? { ...p, local: "sending" } : p))); void deliver(item); } : undefined}>
+                      {item.local === "failed" ? "Not sent. Tap to try again." : clockTime(new Date(item.createdAt))}
+                    </Text>
                   </View>
-                  <Text variant="small" tone={item.local === "failed" ? "error" : "muted"} onPress={item.local === "failed" ? () => { setPending((c) => c.map((p) => (p.id === item.id ? { ...p, local: "sending" } : p))); void deliver(item); } : undefined}>
-                    {item.local === "failed" ? "Not sent. Tap to try again." : clockTime(new Date(item.createdAt))}
-                  </Text>
-                </View>
-              );
-            }} />
-        )}
-      <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 8, padding: 12, borderTopWidth: 1, borderTopColor: colors.line }}>
-        <IconButton label="Add photo" onPress={addPhoto}><Icon name="photo" color={colors.ink2} /></IconButton>
-        <View style={{ flex: 1 }}><Field value={text} onChangeText={setText} placeholder="Message" maxLength={RULES.message.max} multiline={false} /></View>
-        <Pressable accessibilityRole="button" accessibilityLabel="Send" disabled={!text.trim()} onPress={() => { send(text.trim()); setText(""); }}
-          style={{ width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center", backgroundColor: text.trim() ? colors.primary : colors.sunk }}>
-          <Icon name="send" color={text.trim() ? colors.onPrimary : colors.ink2} />
-        </Pressable>
-      </View>
+                );
+              }} />
+          )}
+        <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 8, padding: 12, borderTopWidth: 1, borderTopColor: colors.line }}>
+          <IconButton label="Add photo" onPress={addPhoto}><Icon name="photo" color={colors.ink2} /></IconButton>
+          <View style={{ flex: 1 }}><Field value={text} onChangeText={setText} placeholder="Message" maxLength={RULES.message.max} multiline={false} /></View>
+          <Pressable accessibilityRole="button" accessibilityLabel="Send" disabled={!text.trim()} onPress={() => { send(text.trim()); setText(""); }}
+            style={{ width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center", backgroundColor: text.trim() ? colors.primary : colors.sunk }}>
+            <Icon name="send" color={text.trim() ? colors.onPrimary : colors.ink2} />
+          </Pressable>
+        </View>
+      </KeyboardAvoidingView>
       <SafetySheets person={{ id: peerId ?? server.find((m) => m.authorId !== me.id)?.authorId ?? "", handle: peerHandle ?? "this person" }} open={menu} onClose={() => setMenu(false)}
         onDone={() => navigation.goBack()}
         extraItems={[{ label: "View profile", onPress: () => peerHandle && navigation.navigate("Author", { handle: peerHandle }) }]} />
