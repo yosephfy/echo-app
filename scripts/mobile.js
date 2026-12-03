@@ -5,13 +5,14 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { ROOT, parseArgs, requireEnv, envUrl, isLocalUrl, confirmTyped, out, run, CliError } = require('./lib/cli');
 const local = require('./lib/local');
+const ios = require('./lib/ios');
 
 const MODES = {
   start: { desc: 'Expo dev server', args: ['expo', 'start'], release: false },
   web: { desc: 'Expo web preview', args: ['expo', 'start', '--web'], release: false },
-  ios: { desc: 'debug app on an iOS simulator or device', args: ['expo', 'run:ios'], release: false, platform: 'ios' },
+  ios: { desc: 'debug app on an iOS simulator', run: (url) => ios.runDebug(url), release: false, platform: 'ios' },
   android: { desc: 'debug app on an Android emulator or device', args: ['expo', 'run:android'], release: false, platform: 'android' },
-  'build-ios': { desc: 'release iOS build', args: ['expo', 'run:ios', '--configuration', 'Release'], release: true, platform: 'ios' },
+  'build-ios': { desc: 'release iOS build on a simulator', run: (url) => ios.runRelease(url), release: true, platform: 'ios' },
   'build-android': { desc: 'release Android build', args: ['expo', 'run:android', '--variant', 'release'], release: true, platform: 'android' },
 };
 
@@ -50,6 +51,7 @@ run(async () => {
   if (env === 'production') await confirmTyped('production', { yes: flags.yes, prompt: `This points the app at the PRODUCTION backend. Type "production" to continue: ` });
   if (spec.platform === 'ios') checkIos();
   if (spec.platform === 'android') checkAndroid();
+  if (spec.run) return spec.run(url);
   const args = [...spec.args];
   local.exec('npx', args, { cwd: path.join(ROOT, 'mobile'), env: { EXPO_PUBLIC_API_URL: url, LANG: 'en_US.UTF-8', LC_ALL: 'en_US.UTF-8' } });
 });
