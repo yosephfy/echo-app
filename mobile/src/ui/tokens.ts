@@ -42,8 +42,8 @@ export const radius = { sm: 8, md: 14, lg: 20, full: 999 } as const;
 
 /** Serif carries people's words and titles; sans carries the interface. */
 export const font = {
-  serif: "Fraunces_400Regular",
-  serifBold: "Fraunces_600SemiBold",
+  serif: "Fraunces_19pt_400Regular",
+  serifBold: "Fraunces_24pt_600SemiBold",
   sans: "Figtree_400Regular",
   sansMedium: "Figtree_500Medium",
   sansSemi: "Figtree_600SemiBold",

@@ -37,7 +37,7 @@ export function MoodChip({ word, onPress }: { word: string; onPress?: () => void
 }
 
 /** People's words in the serif; hashtags stay plain text, set apart by face, weight and colour. */
-export function RichText({ text, onTag, style }: { text: string; onTag?: (slug: string) => void; style?: object }) {
+export function RichText({ text, onTag, style }: { text: string; onTag?: (slug: string) => void; style?: { fontSize?: number; lineHeight?: number } }) {
   const { colors } = useTheme();
   const parts = text.split(/(#[\p{L}\p{N}_]{1,40})/u);
   return (
@@ -45,7 +45,7 @@ export function RichText({ text, onTag, style }: { text: string; onTag?: (slug: 
       {parts.map((p, i) =>
         /^#[\p{L}\p{N}_]+$/u.test(p) ? (
           <Text key={i} onPress={onTag ? () => onTag(p.slice(1).toLowerCase()) : undefined}
-            style={{ fontFamily: font.sansSemi, fontSize: 16, color: colors.primaryInk }}>{p}</Text>
+            style={{ fontFamily: font.sansSemi, fontSize: style?.fontSize ?? 19, color: colors.primaryInk }}>{p}</Text>
         ) : <React.Fragment key={i}>{p}</React.Fragment>,
       )}
     </Text>
@@ -128,7 +128,7 @@ export function PostCard({ post, actions, onPress, onAuthor, onTag, onMood, onPh
         {post.intent ? <IntentLabel intent={post.intent} /> : null}
       </View>
       <Pressable accessibilityRole={onPress ? "button" : undefined} onPress={onPress} style={{ gap: 12 }}>
-        {post.text ? <RichText text={post.text} onTag={onTag} /> : null}
+        {post.text ? <RichText text={post.text} onTag={onTag} style={flat ? { fontSize: 20, lineHeight: 31 } : undefined} /> : null}
         <MoodChip word={post.mood} onPress={onMood ? () => onMood(post.mood) : undefined} />
       </Pressable>
       <PhotoStrip images={post.images} onPress={onPhoto} />
