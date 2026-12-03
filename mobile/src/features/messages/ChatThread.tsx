@@ -1,5 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
+import { useOffline } from "../../lib/useOffline";
 import React, { useEffect, useMemo, useState } from "react";
 import { FlatList, Image, KeyboardAvoidingView, Platform, Pressable, View } from "react-native";
 import { api, ApiError, BASE_URL, getApiToken } from "../../api/client";
@@ -79,7 +80,7 @@ export default function ChatThread({ navigation, route }: NativeStackScreenProps
     } catch { setBanner({ text: "Echo can't open your photos. You can still send text.", error: false }); }
   }
 
-  const offline = q.isError && q.error instanceof ApiError && q.error.offline;
+  const offline = useOffline();
   const authHeaders = { Authorization: `Bearer ${getApiToken()}` };
 
   return (
@@ -95,7 +96,6 @@ export default function ChatThread({ navigation, route }: NativeStackScreenProps
         right={<IconButton label="More" onPress={() => setMenu(true)}><Icon name="more" color={colors.ink} /></IconButton>} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         {banner ? <View style={{ paddingHorizontal: 16 }}><Banner text={banner.text} tone={banner.error ? "error" : "info"} /></View> : null}
-        {offline ? <View style={{ paddingHorizontal: 16 }}><Banner text="You're offline. Messages will send when you're back online." /></View> : null}
         {q.isLoading ? <View style={{ padding: 16, gap: 12 }}><Skeleton height={36} width="60%" /><Skeleton height={36} width="50%" /></View>
           : q.isError && !items.length ? <EmptyState error title="Couldn't load messages" action="Try again" onAction={() => q.refetch()} />
           : (
@@ -103,6 +103,7 @@ export default function ChatThread({ navigation, route }: NativeStackScreenProps
               <View style={{ paddingTop: 24 }}><EmptyState title="No messages yet" body={`Say hello to ${peerHandle ?? "them"}.`} /></View>
             ) : (
             <FlatList inverted data={items} keyExtractor={(m) => m.id} contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 8, gap: 6 }}
+              ListFooterComponent={offline ? <View style={{ paddingVertical: 8 }}><Banner text="You're offline. Showing messages saved on this device." /></View> : undefined}
               onEndReached={() => q.hasNextPage && q.fetchNextPage()}
               renderItem={({ item, index }) => {
                 const mine = item.authorId === me.id;
@@ -142,9 +143,9 @@ export default function ChatThread({ navigation, route }: NativeStackScreenProps
             )
           )}
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, paddingVertical: 10, borderTopWidth: 1, borderTopColor: colors.line }}>
-          <IconButton label="Add photo" onPress={addPhoto}><Icon name="image" color={colors.ink} /></IconButton>
-          <View style={{ flex: 1 }}><Field value={text} onChangeText={setText} placeholder="Message" maxLength={RULES.message.max} multiline={false} /></View>
-          <Pressable accessibilityRole="button" accessibilityLabel="Send" disabled={!text.trim()} onPress={() => { send(text.trim()); setText(""); }}
+          <IconButton label="Add photo" disabled={offline} onPress={addPhoto}><Icon name="image" color={colors.ink} /></IconButton>
+          <View style={{ flex: 1 }}><Field value={text} onChangeText={setText} placeholder={offline ? "Reconnect to send messages" : "Message"} editable={!offline} maxLength={RULES.message.max} multiline={false} /></View>
+          <Pressable accessibilityRole="button" accessibilityLabel="Send" disabled={!text.trim() || offline} onPress={() => { send(text.trim()); setText(""); }}
             style={{ width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center", backgroundColor: text.trim() ? colors.primary : colors.sunk }}>
             <Icon name="send" color={text.trim() ? colors.onPrimary : colors.ink2} />
           </Pressable>

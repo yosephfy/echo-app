@@ -1,5 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
+import { useOffline } from "../../lib/useOffline";
 import React, { useEffect, useRef, useState } from "react";
 import { Image, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { api, ApiError, errorText } from "../../api/client";
@@ -48,6 +49,7 @@ export default function Composer({ navigation }: NativeStackScreenProps<RootPara
   const [error, setError] = useState<ApiError | null>(null);
   const [remind, setRemind] = useState(true);
   const started = useRef(false);
+  const offline = useOffline() || !!error?.offline;
 
   const startUpload = (p: Photo) => {
     setPhotos((cur) => cur.map((x) => (x.id === p.id ? { ...x, status: "uploading" } : x)));
@@ -166,9 +168,9 @@ export default function Composer({ navigation }: NativeStackScreenProps<RootPara
 
   return (
     <FormScreen top={<TitleBar title="Write" right={<Button label="Close" variant="ghost" size="sm" onPress={() => navigation.goBack()} />} />}
-      bottom={<Button label="Publish" variant="primary" block disabled={!canPublish} onPress={() => { setError(null); setConfirm(true); }} />}>
+      bottom={<View style={{ gap: 10 }}>{offline ? <Text variant="small" tone="muted" style={{ textAlign: "center" }}>Reconnect to add photos and publish.</Text> : null}<Button label="Publish" variant="primary" block disabled={!canPublish || offline} onPress={() => { setError(null); setConfirm(true); }} /></View>}>
       <ScrollBody gap={18}>
-        {error?.offline ? <Banner text="You're offline. Connect to the internet to publish. Your post is saved on this device." /> : null}
+        {offline ? <Banner text="You're offline. Your draft is saved on this device." /> : null}
         {error && !error.offline && error.code !== "COOLDOWN" ? <Banner tone="error" text={error.code ? error.message : "Couldn't publish. What you wrote is still here."} /> : null}
         <View>
           <TextInput value={text} onChangeText={setText} multiline placeholder="What do you want to put down today?" maxLength={RULES.post.textMax}
@@ -219,9 +221,9 @@ export default function Composer({ navigation }: NativeStackScreenProps<RootPara
         ) : null}
         {photoError ? <Banner text={photoError} /> : null}
         {photos.length < RULES.post.photosMax ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="Add photos" onPress={addPhotos}
-            style={({ pressed }) => ({ minHeight: 48, borderRadius: radius.md, borderWidth: 1.5, borderStyle: "dashed", borderColor: colors.lineStrong, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, opacity: pressed ? 0.7 : 1 })}>
-            <Text variant="bodyStrong" style={{ fontSize: 15, color: colors.primaryInk }}>+ Add photos</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel="Add photos" accessibilityState={{ disabled: offline }} disabled={offline} onPress={addPhotos}
+            style={({ pressed }) => ({ minHeight: 48, borderRadius: radius.md, borderWidth: 1.5, borderStyle: "dashed", borderColor: colors.lineStrong, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, opacity: offline ? 0.5 : pressed ? 0.7 : 1 })}>
+            <Text variant="bodyStrong" style={{ fontSize: 15, color: offline ? colors.ink2 : colors.primaryInk }}>+ Add photos</Text>
             {photos.length ? null : <Text variant="caption">up to {RULES.post.photosMax}</Text>}
           </Pressable>
         ) : null}

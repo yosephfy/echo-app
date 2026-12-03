@@ -3,7 +3,7 @@ import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import React, { useEffect, useMemo, useState } from "react";
 import { FlatList, Pressable, View } from "react-native";
-import { ApiError } from "../../api/client";
+import { useOffline } from "../../lib/useOffline";
 import { useConversations } from "../../api/queries";
 import { onSocket } from "../../api/socket";
 import type { RootParams } from "../../app/types";
@@ -29,7 +29,7 @@ export default function MessagesList() {
   const [search, setSearch] = useState("");
   const term = search.trim().toLowerCase();
   const items = useMemo(() => (term ? all.filter((c) => (c.peer?.handle ?? "").toLowerCase().includes(term) || (c.last?.body ?? "").toLowerCase().includes(term)) : all), [all, term]);
-  const offline = q.isError && q.error instanceof ApiError && q.error.offline && all.length > 0;
+  const offline = useOffline() && !!q.data;
 
   useEffect(() => onSocket("conversation:updated", () => { void qc.invalidateQueries({ queryKey: ["chats"] }); }), [qc]);
 
@@ -41,7 +41,7 @@ export default function MessagesList() {
         : q.isError && !all.length ? <EmptyState error title="Couldn't load chats" body="Check your connection and try again." action="Try again" onAction={() => q.refetch()} />
         : (
           <FlatList data={items} keyExtractor={(c) => c.id}
-            ListHeaderComponent={offline ? <View style={{ padding: 16 }}><Banner text="You're offline. Showing chats saved on this device." /></View> : undefined}
+            ListHeaderComponent={offline ? <View style={{ padding: 16 }}><Banner text="You're offline. Showing conversations saved on this device." /></View> : undefined}
             ListEmptyComponent={term ? <EmptyState title={`Nothing for "${search.trim()}"`} body="Try a handle, or a word from a message." /> : <EmptyState title="No conversations yet" body="Tap the + button to start a new chat." />}
             renderItem={({ item }) => (
               <Pressable accessibilityRole="button" onPress={() => navigation.navigate("ChatThread", { id: item.id, peerId: item.peer?.id, peerHandle: item.peer?.handle, peerAvatarId: item.peer?.avatarId })}
