@@ -1,8 +1,9 @@
 import { useQueryClient } from "@tanstack/react-query";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
+import { useOffline } from "../../lib/useOffline";
 import React, { useEffect } from "react";
 import { ActivityIndicator, FlatList, Pressable, View } from "react-native";
-import { api, ApiError } from "../../api/client";
+import { api } from "../../api/client";
 import { useActivity } from "../../api/queries";
 import type { ActivityItem } from "../../api/types";
 import type { RootParams } from "../../app/types";
@@ -43,7 +44,7 @@ export default function ActivityScreen({ navigation }: NativeStackScreenProps<Ro
   const qc = useQueryClient();
   const q = useActivity();
   const items = q.data?.pages.flatMap((p) => p.items) ?? [];
-  const offline = q.isError && q.error instanceof ApiError && q.error.offline;
+  const offline = useOffline() && !!q.data;
 
   // Opening the screen marks everything seen; items keep their "new" wash until it closes.
   useEffect(() => {
@@ -68,13 +69,13 @@ export default function ActivityScreen({ navigation }: NativeStackScreenProps<Ro
         : q.isError && !items.length ? <EmptyState error title="Couldn't load your activity" body="Check your connection and try again." action="Try again" onAction={() => q.refetch()} />
         : (
           <FlatList data={rows} keyExtractor={(r, i) => (r.kind === "section" ? `s-${r.title}` : r.item.id) + i}
-            ListHeaderComponent={offline ? <View style={{ padding: 16 }}><Banner text="You're offline. Showing what's saved on this device." /></View> : null}
+            ListHeaderComponent={offline ? <View style={{ padding: 16 }}><Banner text="You're offline. Showing what's saved on this device." /></View> : undefined}
             ListEmptyComponent={<EmptyState title="Nothing yet" body="When someone replies to you or likes your post, you will see it here." />}
             renderItem={({ item: r }) => r.kind === "section"
               ? <Text variant="section" style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4 }}>{r.title}</Text>
               : <Item item={r.item} onPress={() => navigation.navigate("PostDetail", { id: r.item.postId })} />}
             onEndReached={() => q.hasNextPage && q.fetchNextPage()}
-            ListFooterComponent={q.isFetchingNextPage ? <ActivityIndicator style={{ margin: 16 }} /> : null} />
+            ListFooterComponent={q.isFetchingNextPage ? <ActivityIndicator style={{ margin: 16 }} /> : undefined} />
         )}
     </Screen>
   );

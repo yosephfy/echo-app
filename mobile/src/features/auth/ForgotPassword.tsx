@@ -1,3 +1,4 @@
+import { View } from "react-native";
 import React, { useEffect, useState } from "react";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { api, ApiError } from "../../api/client";
@@ -33,7 +34,7 @@ export default function ForgotPassword({ navigation }: NativeStackScreenProps<Ro
     return () => clearTimeout(t);
   }, [wait]);
 
-  const fail = (e: unknown) => setError(e instanceof ApiError ? e : new ApiError(0, "Something went wrong. Try again."));
+  const fail = (e: unknown) => setError(e instanceof ApiError ? e : new ApiError(-1, "Something went wrong. Try again."));
 
   async function sendCode(resend = false) {
     setBusy(true); setError(null);
@@ -69,8 +70,8 @@ export default function ForgotPassword({ navigation }: NativeStackScreenProps<Ro
   if (step === "done") {
     return (
       <FormScreen top={<TopBar title="Reset password" />} bottom={<Button label="Sign in" variant="primary" block onPress={() => navigation.navigate("SignIn")} />}>
-        <ScrollBody style={{ alignItems: "center" }} contentContainerStyle={{ alignItems: "center", justifyContent: "center", gap: 14 }}>
-          <Icon name="check" size={40} color={colors.primary} />
+        <ScrollBody contentContainerStyle={{ alignItems: "center", gap: 12, paddingTop: 56, paddingHorizontal: 32 }}>
+          <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: colors.primarySoft, alignItems: "center", justifyContent: "center" }}><Icon name="check" size={30} color={colors.primaryInk} /></View>
           <Text variant="title">Password updated</Text>
           <Text tone="muted" style={{ textAlign: "center" }}>Sign in with your new password. Anywhere you were signed in has been signed out.</Text>
         </ScrollBody>

@@ -1,0 +1,24 @@
+# Signs in with the demo account from `npm run dev:seed` against the local backend.
+# Needs: npm run dev (backend), Metro on port 8081, and the app installed on a booted simulator.
+appId: com.yosephmas.echoapp
+---
+- runFlow: common/open-app.yaml
+- tapOn: "Sign in"
+- extendedWaitUntil:
+    visible: "Welcome back"
+    timeout: 10000
+- tapOn: "you@example.com"
+- inputText: "demo@example.com"
+- tapOn: "Your password"
+- inputText: "correct horse battery"
+- tapOn:
+    id: "sign-in-submit"
+    optional: true
+# iOS offers to save the password after a sign-in; it is not part of Echo.
+- tapOn:
+    text: "Not Now"
+    optional: true
+- extendedWaitUntil:
+    visible: "Explore"
+    timeout: 20000
+- takeScreenshot: read-signed-in

@@ -1,0 +1,128 @@
+# Light-mode parity tour of the signed-in screens, as demo@example.com on a freshly seeded
+# local database (npm run db:reset:local -- --seed --yes). Screenshots are named Row.Screen--state.
+appId: com.yosephmas.echoapp
+---
+- runFlow: ../sign-in.yaml
+# Read.Feed and Nav.WriteButton (open)
+- tapOn: "Read"
+- extendedWaitUntil: { visible: "Couldn't sleep.*", timeout: 15000 }
+- takeScreenshot: Read.Feed--recent
+- tapOn: "Popular"
+- takeScreenshot: Read.Feed--popular
+- tapOn: "Recent"
+# Activity.List
+- tapOn: "Activity.*"
+- extendedWaitUntil: { visible: "Activity", timeout: 10000 }
+- takeScreenshot: Activity.List--populated
+- tapOn: "Back"
+# Read.PostDetail and Read.ReportPost on someone else's post
+- tapOn: "Couldn't sleep.*"
+- extendedWaitUntil: { visible: "Post", timeout: 10000 }
+- takeScreenshot: Read.PostDetail--others
+- tapOn: "More"
+- takeScreenshot: Read.ReportPost--menu
+- tapOn: "Report post"
+- extendedWaitUntil: { visible: "Send report", timeout: 10000 }
+- waitForAnimationToEnd
+- takeScreenshot: Read.ReportPost--form
+- tapOn: "Close"
+- tapOn: "Back"
+# Profile.Author and Safety.Block
+- tapOn: "SundayFern17's profile"
+- extendedWaitUntil: { visible: "SundayFern17", timeout: 10000 }
+- takeScreenshot: Profile.Author--populated
+- tapOn: "More"
+- takeScreenshot: Safety.Block--menu
+- tapOn: "Block SundayFern17"
+- takeScreenshot: Safety.Block--confirm
+- tapOn: "Cancel"
+- tapOn: "Back"
+# Explore.Search
+- tapOn: "Explore"
+- extendedWaitUntil: { visible: "Search posts.*", timeout: 10000 }
+- takeScreenshot: Explore.Search--default
+- tapOn: "Search posts.*"
+- inputText: "family"
+- pressKey: Enter
+- waitForAnimationToEnd
+- takeScreenshot: Explore.Search--results
+# Messages
+- tapOn: "Messages"
+- takeScreenshot: Messages.List--default
+- tapOn: "New message"
+- takeScreenshot: Messages.NewChat--default
+- tapOn: "Search by handle"
+- inputText: "Sunday"
+- takeScreenshot: Messages.NewChat--results
+- tapOn: "SundayFern17.*"
+- extendedWaitUntil: { visible: "Message", timeout: 10000 }
+- takeScreenshot: Messages.Thread--empty
+- tapOn: "Message"
+- inputText: "Thank you for the advice yesterday."
+- waitForAnimationToEnd
+- tapOn: "Send"
+- hideKeyboard
+- takeScreenshot: Messages.Thread--sent
+- tapOn: "Back"
+- takeScreenshot: Messages.List--populated
+# You.Profile, You.Saved
+- tapOn: "You"
+- takeScreenshot: You.Profile--posts
+- tapOn: "Saved"
+- takeScreenshot: You.Saved--default
+- tapOn: "Posts"
+# Own post: Read.PostDetail (own), Read.DeletePost, Read.DeleteReply
+- tapOn: "I finally told my sister.*"
+- extendedWaitUntil: { visible: "Post", timeout: 10000 }
+- takeScreenshot: Read.PostDetail--own
+- tapOn: "More"
+- tapOn: "Delete post"
+- takeScreenshot: Read.DeletePost--confirm
+- tapOn: "Keep post"
+- tapOn: "Share what helped you|Reply"
+- inputText: "Thank you both"
+- waitForAnimationToEnd
+- tapOn: "Send reply"
+- extendedWaitUntil: { visible: "Thank you both", timeout: 10000 }
+- hideKeyboard
+- scrollUntilVisible: { element: "Thank you both", direction: DOWN }
+- takeScreenshot: Read.DeleteReply--own-reply
+- tapOn: "Delete reply"
+- takeScreenshot: Read.DeleteReply--confirm
+- tapOn: "Keep reply"
+- tapOn: "Back"
+# Settings
+- tapOn: "Settings"
+- waitForAnimationToEnd
+- takeScreenshot: Settings.Home--default
+- tapOn: "Change password|Password"
+- takeScreenshot: Settings.Password--default
+- tapOn: "Back"
+- scrollUntilVisible: { element: "Muted and blocked.*", direction: DOWN }
+- tapOn: "Muted and blocked.*"
+- takeScreenshot: Settings.Blocked--empty
+- tapOn: "Back"
+- scrollUntilVisible: { element: "Help.*", direction: DOWN }
+- tapOn: "Help.*"
+- takeScreenshot: Settings.Help--default
+- tapOn: "Back"
+- scrollUntilVisible: { element: "About.*", direction: DOWN }
+- tapOn: "About.*"
+- takeScreenshot: Settings.About--default
+- tapOn: "Back"
+- scrollUntilVisible: { element: "Delete account.*", direction: DOWN }
+- tapOn: "Delete account.*"
+- takeScreenshot: Settings.DeleteAccount--default
+- tapOn: "Back"
+- tapOn: "Back"
+# Write.Composer, then publish so Nav.WriteButton shows the locked ring
+- tapOn: "Write"
+- extendedWaitUntil: { visible: { id: "composer-text" }, timeout: 10000 }
+- takeScreenshot: Write.Composer--empty
+- tapOn: { id: "composer-text" }
+- inputText: "Walked to the river before work. It helped."
+- tapOn: "One word, like restless"
+- inputText: "calm"
+- tapOn: "Looking for advice"
+- waitForAnimationToEnd
+- takeScreenshot: Write.Composer--filled

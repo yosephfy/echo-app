@@ -1,0 +1,10 @@
+# The signed-out start screen and the sign-in form, without needing a backend.
+appId: com.yosephmas.echoapp
+---
+- runFlow: common/open-app.yaml
+- takeScreenshot: welcome
+- tapOn: "Sign in"
+- extendedWaitUntil:
+    visible: "Welcome back"
+    timeout: 10000
+- takeScreenshot: sign-in

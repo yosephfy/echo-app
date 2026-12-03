@@ -12,7 +12,7 @@ export function Screen({ children, edges = ["top", "bottom"], style }: { childre
   return <SafeAreaView edges={edges} style={[{ flex: 1, backgroundColor: colors.bg }, style]}>{children}</SafeAreaView>;
 }
 
-export function TopBar({ title, onBack, right, left }: { title?: string; onBack?: () => void; right?: React.ReactNode; left?: React.ReactNode }) {
+export function TopBar({ title, onBack, right, left, center }: { title?: string; onBack?: () => void; right?: React.ReactNode; left?: React.ReactNode; center?: React.ReactNode }) {
   const { colors } = useTheme();
   return (
     <View style={styles.top}>
@@ -21,8 +21,18 @@ export function TopBar({ title, onBack, right, left }: { title?: string; onBack?
           <IconButton label="Back" onPress={onBack}><Icon name="back" color={colors.ink} /></IconButton>
         ) : null)}
       </View>
-      <Text variant="title" numberOfLines={1} style={{ fontSize: 18, flexShrink: 1 }}>{title}</Text>
+      {center ?? <Text variant="title" numberOfLines={1} style={{ fontSize: 18, flexShrink: 1 }}>{title}</Text>}
       <View style={[styles.side, { alignItems: "flex-end" }]}>{right}</View>
+    </View>
+  );
+}
+
+/** A top-level screen title on the left, with an optional action on the right (the board's e-topbar). */
+export function TitleBar({ title, right }: { title: string; right?: React.ReactNode }) {
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, paddingTop: 16, paddingHorizontal: 16, paddingBottom: 8, minHeight: 56 }}>
+      <Text variant="title" numberOfLines={1} style={{ flexShrink: 1 }}>{title}</Text>
+      {right}
     </View>
   );
 }

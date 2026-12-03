@@ -15,12 +15,14 @@ type FieldProps = Omit<TextInputProps, "style"> & {
   onRightPress?: () => void;
   counter?: string;
   disabled?: boolean;
+  /** Red border without a message under the field (the message is shown elsewhere). */
+  invalid?: boolean;
 };
 
-export function Field({ label, error, hint, valid, rightText, onRightPress, counter, disabled, multiline, ...rest }: FieldProps) {
+export function Field({ label, error, hint, valid, rightText, onRightPress, counter, disabled, invalid, multiline, ...rest }: FieldProps) {
   const { colors } = useTheme();
   const [focus, setFocus] = useState(false);
-  const border = error ? colors.error : focus ? colors.primary : colors.lineStrong;
+  const border = error || invalid ? colors.error : focus ? colors.primary : colors.lineStrong;
   return (
     <View style={{ gap: 6, opacity: disabled ? 0.6 : 1 }}>
       {label ? <Text variant="label">{label}</Text> : null}
@@ -52,8 +54,8 @@ export function Field({ label, error, hint, valid, rightText, onRightPress, coun
 }
 
 /** A password field with a Show button and a bar that fills to the minimum length. */
-export function PasswordField({ label, value, onChangeText, error, placeholder, showBar, hint, autoComplete }: {
-  label: string; value: string; onChangeText: (t: string) => void; error?: string | null; placeholder?: string; showBar?: boolean; hint?: string;
+export function PasswordField({ label, value, onChangeText, error, placeholder, showBar, hint, autoComplete, invalid }: {
+  label: string; value: string; onChangeText: (t: string) => void; error?: string | null; placeholder?: string; showBar?: boolean; hint?: string; invalid?: boolean;
   autoComplete?: "password" | "new-password" | "current-password";
 }) {
   const { colors } = useTheme();
@@ -63,7 +65,7 @@ export function PasswordField({ label, value, onChangeText, error, placeholder, 
   return (
     <View>
       <Field label={label} value={value} onChangeText={onChangeText} placeholder={placeholder} secureTextEntry={!shown}
-        autoCapitalize="none" autoCorrect={false} autoComplete={autoComplete} error={error}
+        autoCapitalize="none" autoCorrect={false} autoComplete={autoComplete} error={showBar ? null : error} invalid={invalid || (showBar && !!error)}
         rightText={shown ? "Hide" : "Show"} onRightPress={() => setShown((s) => !s)} />
       {showBar ? (
         <>
@@ -71,8 +73,10 @@ export function PasswordField({ label, value, onChangeText, error, placeholder, 
             <View style={{ width: `${pct * 100}%`, height: 4, backgroundColor: error ? colors.error : colors.primary }} />
           </View>
           <View style={[styles.hintRow, { marginTop: 6 }]}>
-            <Text variant="small" tone="muted">{hint ?? `At least ${RULES.password.min} characters. Spaces and symbols are fine.`}</Text>
-            <Text variant="small" tone="muted">{len >= RULES.password.min ? `${len} characters` : `${RULES.password.min - len} needed`}</Text>
+            <Text variant="small" tone={error ? "error" : "muted"} style={{ flexShrink: 1 }}>
+              {error ?? (len >= RULES.password.min ? `${len} characters` : hint ?? `At least ${RULES.password.min} characters. Spaces and symbols are fine.`)}
+            </Text>
+            {len ? <Text variant="small" tone="muted">{len >= RULES.password.min ? `${RULES.password.min} needed` : `${len} / ${RULES.password.min}`}</Text> : null}
           </View>
         </>
       ) : null}
@@ -85,7 +89,7 @@ export function CodeInput({ value, onChange, onComplete, state = "idle", autoFoc
   value: string; onChange: (v: string) => void; onComplete?: (v: string) => void; state?: "idle" | "error" | "ok"; autoFocus?: boolean;
 }) {
   const { colors } = useTheme();
-  const ref = useRef<TextInput>(null);
+  const ref = useRef<React.ComponentRef<typeof TextInput>>(null);
   const n = RULES.code.length;
   return (
     <Pressable onPress={() => ref.current?.focus()} accessibilityLabel={`${n}-digit code`} style={{ alignItems: "center" }}>
@@ -112,14 +116,18 @@ export function CodeInput({ value, onChange, onComplete, state = "idle", autoFoc
   );
 }
 
+/** Filled while idle; raised with a primary ring while typing (the board's e-search and e-search-on). */
 export function SearchField({ value, onChangeText, placeholder, autoFocus }: { value: string; onChangeText: (t: string) => void; placeholder: string; autoFocus?: boolean }) {
   const { colors } = useTheme();
+  const [focus, setFocus] = useState(!!autoFocus);
   return (
-    <View style={[styles.box, { backgroundColor: colors.raised, borderColor: colors.line, borderRadius: radius.full }]}>
+    <View style={[styles.box, { minHeight: 48, borderRadius: radius.full, gap: 10 },
+      focus ? { backgroundColor: colors.raised, borderColor: colors.primary, boxShadow: `0 0 0 3px ${colors.primarySoft}` } : { backgroundColor: colors.sunk, borderColor: "transparent" }]}>
       <Icon name="search" size={20} color={colors.ink2} />
       <TextInput value={value} onChangeText={onChangeText} placeholder={placeholder} placeholderTextColor={colors.ink2}
         autoCapitalize="none" autoCorrect={false} autoFocus={autoFocus} returnKeyType="search" accessibilityLabel={placeholder}
-        style={[styles.input, { color: colors.ink, paddingLeft: 8 }]} />
+        onFocus={() => setFocus(true)} onBlur={() => setFocus(false)}
+        style={[styles.input, { color: colors.ink, minHeight: 46 }]} />
       {value ? (
         <Pressable accessibilityLabel="Clear" onPress={() => onChangeText("")} hitSlop={8}><Icon name="close" size={18} color={colors.ink2} /></Pressable>
       ) : null}
@@ -153,13 +161,18 @@ export function Toggle({ value, onValueChange, disabled, label }: { value: boole
 }
 
 /** One option in a row of choices, such as the intent picker. */
-export function Choice({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
+/** A single-choice pill with a radio mark (the board's e-intent). Tapping the chosen one clears it. */
+export function IntentChoice({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
   const { colors } = useTheme();
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} onPress={onPress}
-      style={{ minHeight: 40, paddingHorizontal: 14, borderRadius: radius.full, borderWidth: 1, justifyContent: "center",
-        borderColor: on ? colors.primary : colors.lineStrong, backgroundColor: on ? colors.primarySoft : "transparent" }}>
-      <Text variant="label" tone={on ? "primary" : "ink"}>{label}</Text>
+    <Pressable accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={onPress}
+      style={{ minHeight: 44, flexDirection: "row", alignItems: "center", gap: 8, paddingLeft: 12, paddingRight: 16, borderRadius: radius.full, borderWidth: 1.5,
+        borderColor: on ? colors.primary : colors.lineStrong, backgroundColor: on ? colors.primarySoft : colors.raised }}>
+      <View style={{ width: 18, height: 18, borderRadius: 9, borderWidth: 1.5, alignItems: "center", justifyContent: "center",
+        borderColor: on ? colors.primary : colors.lineStrong, backgroundColor: on ? colors.primary : "transparent" }}>
+        {on ? <Icon name="check" size={12} color={colors.onPrimary} /> : null}
+      </View>
+      <Text variant="bodyStrong" style={{ fontSize: 15, color: on ? colors.primaryInk : colors.ink }}>{label}</Text>
     </Pressable>
   );
 }

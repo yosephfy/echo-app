@@ -1,4 +1,4 @@
-const { withProjectBuildGradle } = require("@expo/config-plugins");
+const { withProjectBuildGradle } = require("expo/config-plugins");
 
 // The picker Gradle project looks only in mobile/node_modules. Resolve the
 // React Native package from the workspace so clean Expo prebuilds also work.

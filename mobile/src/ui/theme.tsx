@@ -2,7 +2,6 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
   Figtree_400Regular, Figtree_500Medium, Figtree_600SemiBold, Figtree_700Bold,
 } from "@expo-google-fonts/figtree";
-import { Fraunces_400Regular, Fraunces_600SemiBold } from "@expo-google-fonts/fraunces";
 import { useFonts } from "expo-font";
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useColorScheme } from "react-native";
@@ -24,8 +23,10 @@ const ThemeContext = createContext<Ctx | null>(null);
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const system = useColorScheme();
   const [pref, setPrefState] = useState<ThemePref>("system");
+  // Fraunces at text optical sizes (19 for people's words, 24 for titles), as the boards render it.
   const [loaded] = useFonts({
-    Fraunces_400Regular, Fraunces_600SemiBold,
+    Fraunces_19pt_400Regular: require("../../assets/fonts/Fraunces_19pt-Regular.ttf"),
+    Fraunces_24pt_600SemiBold: require("../../assets/fonts/Fraunces_24pt-SemiBold.ttf"),
     Figtree_400Regular, Figtree_500Medium, Figtree_600SemiBold, Figtree_700Bold,
   });
   const [prefLoaded, setPrefLoaded] = useState(false);
@@ -58,5 +59,5 @@ export function useTheme(): Ctx {
 /** Builds a StyleSheet once per theme. */
 export function useStyles<T>(factory: (c: Palette) => T): T {
   const { colors } = useTheme();
-  return useMemo(() => factory(colors), [colors]); // eslint-disable-line react-hooks/exhaustive-deps
+  return useMemo(() => factory(colors), [colors]);
 }

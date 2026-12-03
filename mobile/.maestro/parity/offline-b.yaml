@@ -1,0 +1,42 @@
+# Part 2, with the backend stopped: each screen's offline state. Pull to refresh so the app tries the server.
+appId: com.yosephmas.echoapp
+---
+- swipe: { start: "50%, 30%", end: "50%, 80%" }
+- extendedWaitUntil: { visible: "You're offline.*", timeout: 15000 }
+- takeScreenshot: Read.Feed--offline
+- tapOn: "Activity.*"
+- waitForAnimationToEnd
+- takeScreenshot: Activity.List--offline
+- tapOn: "Back"
+- tapOn: "Couldn't sleep.*"
+- waitForAnimationToEnd
+- takeScreenshot: Read.PostDetail--offline
+- tapOn: "SundayFern17's profile"
+- waitForAnimationToEnd
+- takeScreenshot: Profile.Author--offline
+- tapOn: "Back"
+- tapOn: "Back"
+- tapOn: "Explore"
+- tapOn: "Search posts.*"
+- inputText: "rest"
+- waitForAnimationToEnd
+- takeScreenshot: Explore.Search--offline
+- hideKeyboard
+- tapOn: "Messages"
+- waitForAnimationToEnd
+- takeScreenshot: Messages.List--offline
+- tapOn: "SundayFern17.*"
+- waitForAnimationToEnd
+- takeScreenshot: Messages.Thread--offline
+- tapOn: "Back"
+- tapOn: "You"
+- waitForAnimationToEnd
+- takeScreenshot: You.Profile--offline
+- tapOn: "Saved"
+- waitForAnimationToEnd
+- takeScreenshot: You.Saved--offline
+- tapOn: "Posts"
+- tapOn: "Write.*"
+- waitForAnimationToEnd
+- takeScreenshot: Write.Composer--offline
+- tapOn: "Close"

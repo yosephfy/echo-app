@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Linking } from "react-native";
+import { Linking, View } from "react-native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { api, ApiError, BASE_URL } from "../../api/client";
 import type { RootParams } from "../../app/types";
@@ -10,9 +10,12 @@ import { Field, PasswordField } from "../../ui/inputs";
 import { ScrollBody, TopBar } from "../../ui/layout";
 import { FormScreen } from "../../ui/screens";
 import { Text } from "../../ui/text";
+import { useTheme } from "../../ui/theme";
+import { font } from "../../ui/tokens";
 import { EMAIL_RE } from "./SignIn";
 
 export default function SignUp({ navigation }: NativeStackScreenProps<RootParams, "SignUp">) {
+  const { colors } = useTheme();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [touched, setTouched] = useState(false);
@@ -29,7 +32,7 @@ export default function SignUp({ navigation }: NativeStackScreenProps<RootParams
       await api.post("/auth/register/start", { email: email.trim(), password });
       navigation.navigate("VerifyEmail", { email: email.trim().toLowerCase() });
     } catch (e) {
-      setError(e instanceof ApiError ? e : new ApiError(0, "Something went wrong. Try again."));
+      setError(e instanceof ApiError ? e : new ApiError(-1, "Something went wrong. Try again."));
     } finally { setBusy(false); }
   }
 
@@ -58,7 +61,10 @@ export default function SignUp({ navigation }: NativeStackScreenProps<RootParams
           error={touched && email.length > 0 && !emailOk ? "Enter an email like name@example.com." : null} valid={emailOk} />
         <PasswordField label="Password" value={password} onChangeText={setPassword} placeholder={`At least ${RULES.password.min} characters`}
           showBar error={passwordError ?? (touched && password.length > 0 && !long ? `Use at least ${RULES.password.min} characters.` : null)} autoComplete="new-password" />
-        {error?.code === "EMAIL_TAKEN" ? <Button label="Sign in" variant="ghost" onPress={() => navigation.navigate("SignIn")} /> : null}
+        <View style={{ flex: 1 }} />
+        <Text variant="caption" style={{ textAlign: "center" }}>
+          Already have an account? <Text variant="caption" accessibilityRole="link" onPress={() => navigation.navigate("SignIn")} style={{ fontFamily: font.sansBold, color: colors.primaryInk }}>Sign in</Text>
+        </Text>
       </ScrollBody>
     </FormScreen>
   );

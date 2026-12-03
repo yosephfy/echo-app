@@ -1,0 +1,36 @@
+# Offline states, part 1: with the backend up, open every screen checked offline so its data is on the device.
+# Then stop the local backend and run offline-b.yaml.
+appId: com.yosephmas.echoapp
+---
+- runFlow: ../sign-in.yaml
+- tapOn: "Activity.*"
+- waitForAnimationToEnd
+- tapOn: "Back"
+- tapOn: "Couldn't sleep.*"
+- waitForAnimationToEnd
+- tapOn: "SundayFern17's profile"
+- extendedWaitUntil: { visible: "SundayFern17", timeout: 10000 }
+- tapOn: "Back"
+- tapOn: "Back"
+- tapOn: "Explore"
+- waitForAnimationToEnd
+- tapOn: "Messages"
+- waitForAnimationToEnd
+- tapOn: "New message"
+- tapOn: "Search by handle"
+- inputText: "Sunday"
+- tapOn: "SundayFern17.*"
+- extendedWaitUntil: { visible: "Message", timeout: 10000 }
+- tapOn: "Message"
+- inputText: "Thank you for the advice yesterday."
+- tapOn: "Send"
+- waitForAnimationToEnd
+- tapOn: "Back"
+- tapOn: { text: "Back", optional: true }
+- tapOn: "You"
+- waitForAnimationToEnd
+- tapOn: "Saved"
+- waitForAnimationToEnd
+- tapOn: "Posts"
+- tapOn: "Read"
+- waitForAnimationToEnd

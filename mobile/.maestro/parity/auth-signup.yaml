@@ -1,0 +1,69 @@
+# Light-mode parity tour of the sign-up screens on the local backend. Each state starts from
+# Welcome, because editing a filled field is unreliable with iOS text predictions.
+appId: com.yosephmas.echoapp
+---
+- runFlow: ../common/open-app.yaml
+# Sign up: default, field errors
+- tapOn: "Create account"
+- tapOn: { text: "Not Now", optional: true }
+- extendedWaitUntil: { visible: "Join Echo", timeout: 10000 }
+- tapOn: { text: "Not Now", optional: true }
+- takeScreenshot: Auth.SignUp--default
+- tapOn: "you@example.com"
+- inputText: "mara@example"
+- tapOn: "At least 10 characters"
+- inputText: "hunter2"
+- tapOn: { text: "Not Now", optional: true }
+- takeScreenshot: Auth.SignUp--errors
+- hideKeyboard
+- tapOn: { text: "Not Now", optional: true }
+- tapOn: "Back"
+- tapOn: { text: "Not Now", optional: true }
+- extendedWaitUntil: { visible: "Create account", timeout: 10000 }
+# Sign up: too common
+- tapOn: "Create account"
+- tapOn: "you@example.com"
+- inputText: "mara@example.com"
+- tapOn: "At least 10 characters"
+- inputText: "password1234"
+- tapOn: { text: "Not Now", optional: true }
+- takeScreenshot: Auth.SignUp--common
+- hideKeyboard
+- tapOn: { text: "Not Now", optional: true }
+- tapOn: "Back"
+- tapOn: { text: "Not Now", optional: true }
+- extendedWaitUntil: { visible: "Create account", timeout: 10000 }
+# Sign up: filled in, then email already used
+- tapOn: "Create account"
+- tapOn: "you@example.com"
+- inputText: "fern@example.com"
+- tapOn: "At least 10 characters"
+- inputText: "correct horse battery"
+- tapOn: { text: "Not Now", optional: true }
+- takeScreenshot: Auth.SignUp--filled
+- tapOn: "Continue"
+- tapOn: { text: "Not Now", optional: true }
+- extendedWaitUntil: { visible: "That email already.*", timeout: 10000 }
+- tapOn: { text: "Not Now", optional: true }
+- takeScreenshot: Auth.SignUp--used
+- hideKeyboard
+- tapOn: { text: "Not Now", optional: true }
+- tapOn: "Back"
+- tapOn: { text: "Not Now", optional: true }
+- extendedWaitUntil: { visible: "Create account", timeout: 10000 }
+# Verify email: waiting, wrong code
+- tapOn: "Create account"
+- tapOn: "you@example.com"
+- inputText: "parity${Math.floor(Math.random()*1000000)}@example.com"
+- tapOn: "At least 10 characters"
+- inputText: "correct horse battery"
+- tapOn: "Continue"
+- tapOn: { text: "Not Now", optional: true }
+- extendedWaitUntil: { visible: "Check your email", timeout: 10000 }
+- tapOn: { text: "Not Now", optional: true }
+- takeScreenshot: Auth.VerifyEmail--waiting
+- inputText: "000000"
+- tapOn: { text: "Not Now", optional: true }
+- extendedWaitUntil: { visible: "That code isn't right.*", timeout: 10000 }
+- tapOn: { text: "Not Now", optional: true }
+- takeScreenshot: Auth.VerifyEmail--wrong

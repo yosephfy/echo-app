@@ -1,0 +1,56 @@
+# Light-mode parity tour of the signed-out screens on the local backend.
+# Each state starts from a freshly opened screen, because editing a filled field is unreliable
+# with iOS text predictions. Uses fern@example.com from the seed for "email already used".
+# New sign-ups use an example.com address; no email leaves the machine without RESEND_API_KEY.
+appId: com.yosephmas.echoapp
+---
+- runFlow: ../common/open-app.yaml
+- tapOn: { text: "Not Now", optional: true }
+- takeScreenshot: Auth.Welcome--default
+# Sign in: default, invalid email
+- tapOn: "Sign in"
+- tapOn: { text: "Not Now", optional: true }
+- extendedWaitUntil: { visible: "Welcome back", timeout: 10000 }
+- tapOn: { text: "Not Now", optional: true }
+- takeScreenshot: Auth.SignIn--default
+# Forgot password
+- tapOn: "Forgot password.*"
+- tapOn: { text: "Not Now", optional: true }
+- extendedWaitUntil: { visible: "Forgot your password.*", timeout: 10000 }
+- tapOn: { text: "Not Now", optional: true }
+- takeScreenshot: Auth.ForgotPassword--email
+- tapOn: "you@example.com"
+- inputText: "reset${Math.floor(Math.random()*1000000)}@example.com"
+- tapOn: "Send code"
+- tapOn: { text: "Not Now", optional: true }
+- extendedWaitUntil: { visible: "Check your email", timeout: 10000 }
+- tapOn: { text: "Not Now", optional: true }
+- takeScreenshot: Auth.ForgotPassword--code
+- tapOn: { text: "Not Now", optional: true }
+- tapOn: "Back"
+- tapOn: { text: "Not Now", optional: true }
+- tapOn: "Back"
+- tapOn: { text: "Not Now", optional: true }
+- extendedWaitUntil: { visible: "Welcome back", timeout: 10000 }
+- tapOn: "you@example.com"
+- inputText: "mara@example"
+- tapOn: "Your password"
+- inputText: "something long"
+- tapOn: { text: "Not Now", optional: true }
+- takeScreenshot: Auth.SignIn--invalid
+- hideKeyboard
+- tapOn: { text: "Not Now", optional: true }
+- tapOn: "Back"
+- tapOn: { text: "Not Now", optional: true }
+- extendedWaitUntil: { visible: "Create account", timeout: 10000 }
+# Sign in: wrong password
+- tapOn: "Sign in"
+- tapOn: "you@example.com"
+- inputText: "mara@example.com"
+- tapOn: "Your password"
+- inputText: "something long"
+- tapOn: { id: "sign-in-submit" }
+- tapOn: { text: "Not Now", optional: true }
+- extendedWaitUntil: { visible: "That email and password.*", timeout: 10000 }
+- tapOn: { text: "Not Now", optional: true }
+- takeScreenshot: Auth.SignIn--wrong

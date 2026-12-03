@@ -61,3 +61,6 @@ coverage/
 # Local development stack and admin database settings
 .local/
 .env.admin
+
+# Maestro output
+mobile/.maestro/report.xml
