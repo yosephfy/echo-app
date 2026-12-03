@@ -1,4 +1,4 @@
-import { Ctx, createCtx, resetDb, signup, post } from '../testing/helpers';
+import { Ctx, createCtx, resetDb, signup, post, uploadPostPhoto, jpeg } from '../testing/helpers';
 
 describe('users', () => {
   let ctx: Ctx;
@@ -96,5 +96,48 @@ describe('users', () => {
     await ctx.http().post('/relations').set(a.auth).send({ userId: b.user.id, kind: 'BLOCK' }).expect(201);
     const again = await ctx.http().get('/users/search').query({ q: prefix }).set(a.auth);
     expect(again.body.map((u: any) => u.id)).not.toContain(b.user.id);
+  });
+  it('applies the same password rule on a change as on sign-up', async () => {
+    const a = await signup(ctx, 'rule@example.com');
+    for (const [password, code] of [['short one', 'TOO_SHORT'], ['password1234', 'TOO_COMMON'], ['rule@example.com', 'SAME_AS_EMAIL']]) {
+      const res = await ctx.http().patch('/users/me/credentials').set(a.auth).send({ currentPassword: a.password, password });
+      expect(res.status).toBe(400);
+      expect(res.body.code).toBe(code);
+    }
+  });
+
+  it('rolls handles nobody else has', async () => {
+    const a = await signup(ctx);
+    const others = await Promise.all([signup(ctx), signup(ctx), signup(ctx)]);
+    const taken = new Set([a.user.handle, ...others.map((o) => o.user.handle)]);
+    for (let i = 0; i < 20; i++) {
+      const roll = await ctx.http().post('/users/me/handle/roll').set(a.auth).expect(201);
+      expect(taken.has(roll.body.handle)).toBe(false);
+    }
+  });
+
+  it('gives new accounts a list avatar and has no upload path for a profile picture', async () => {
+    const a = await signup(ctx);
+    expect(a.user.avatarId).toMatch(/^a(0[1-9]|1[0-2])$/);
+    for (const kind of ['avatar', 'profile']) {
+      await ctx.http().post('/storage/upload-intent').set(a.auth).send({ kind, contentType: 'image/jpeg', sizeBytes: 100 }).expect(400);
+    }
+  });
+
+  it('removes the account\'s post and chat photos from the bucket when it is deleted', async () => {
+    const a = await signup(ctx);
+    const b = await signup(ctx);
+    const photo = await uploadPostPhoto(ctx, a);
+    await ctx.http().post('/posts').set(a.auth).send({ text: 'with a photo', mood: 'calm', photoKeys: [photo.key] }).expect(201);
+    const chat = (await ctx.http().post('/chats/start').set(a.auth).send({ peerUserId: b.user.id }).expect(201)).body;
+    const body = await jpeg();
+    const intent = (await ctx.http().post('/storage/upload-intent').set(a.auth)
+      .send({ kind: 'chat', contentType: 'image/jpeg', sizeBytes: body.length, conversationId: chat.id }).expect(201)).body;
+    await ctx.store.put(intent.key, body, 'image/jpeg');
+    await ctx.http().post('/storage/complete').set(a.auth).send({ key: intent.key }).expect(201);
+    const mine = () => [...ctx.store.objects.keys()].filter((k) => k.includes(a.user.id));
+    expect(mine().length).toBeGreaterThan(0);
+    await ctx.http().delete('/users/me').set(a.auth).send({ password: a.password }).expect(200);
+    expect(mine()).toEqual([]);
   });
 });
