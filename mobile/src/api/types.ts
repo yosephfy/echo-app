@@ -15,7 +15,7 @@ export type Post = {
   author: { id: string; handle: string; avatarId: string };
   createdAt: string;
   counts: { likes: number; dislikes: number; caps: number; replies: number; saves: number };
-  me: { reaction: ReactionType | null; capped: boolean; saved: boolean; isAuthor: boolean };
+  me: { reaction: ReactionType | null; capped: boolean; saved: boolean; isAuthor: boolean; report?: { reason: string | null } | null };
 };
 export type Page<T> = { items: T[]; page: number; hasMore: boolean };
 

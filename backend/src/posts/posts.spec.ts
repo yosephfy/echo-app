@@ -190,7 +190,7 @@ describe('posts', () => {
       await ctx.http().post(`/saved/${made.id}`).set(b.auth).expect(201);
       const seen = (await ctx.http().get(`/posts/${made.id}`).set(b.auth).expect(200)).body;
       expect(seen.counts).toEqual({ likes: 1, dislikes: 0, caps: 1, replies: 0, saves: 1 });
-      expect(seen.me).toEqual({ reaction: 'LIKE', capped: true, saved: true, isAuthor: false });
+      expect(seen.me).toEqual({ reaction: 'LIKE', capped: true, saved: true, isAuthor: false, report: null });
       const other = (await ctx.http().get(`/posts/${made.id}`).set(a.auth)).body;
       expect(other.counts.likes).toBe(1); // counts are public
       expect(other.me.isAuthor).toBe(true);
@@ -295,7 +295,11 @@ describe('posts', () => {
       expect(again.body.code).toBe('ALREADY_REPORTED');
       const row = await ctx.prisma.post.findUnique({ where: { id: p.id } });
       expect(row?.deletedAt).toBeNull();
-      expect((await ctx.http().get(`/posts/${p.id}`).set(b.auth)).status).toBe(200);
+      const seen = await ctx.http().get(`/posts/${p.id}`).set(b.auth).expect(200);
+      expect(seen.body.me.report).toEqual({ reason: 'Looks untrue' });
+      const c = await signup(ctx);
+      expect((await ctx.http().get(`/posts/${p.id}`).set(c.auth)).body.me.report).toBeNull();
+      expect((await ctx.http().get(`/posts/${p.id}`).set(a.auth)).body.me.report).toBeNull();
       // Ordinary people cannot list reports.
       await ctx.http().get('/reports').set(b.auth).expect(404);
     });

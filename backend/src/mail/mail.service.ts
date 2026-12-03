@@ -25,7 +25,9 @@ export class MailService {
     const apiKey = process.env.RESEND_API_KEY;
     if (!apiKey) {
       this.outbox.set(to, code);
-      this.logger.log(`(no RESEND_API_KEY) ${purpose} code for ${to} kept in memory`);
+      // Local runs can opt in to seeing the code, so sign-up and reset can be tried by hand or by UI flows.
+      const show = process.env.MAIL_LOG_CODES === 'true' && process.env.NODE_ENV !== 'production';
+      this.logger.log(`(no RESEND_API_KEY) ${purpose} code for ${to} ${show ? `is ${code}` : 'kept in memory'}`);
       return;
     }
     const html = `<p>${lead}</p><p style="font-size:28px;letter-spacing:6px"><b>${code}</b></p><p>It expires in 10 minutes. If you did not ask for this, you can ignore this email.</p>`;

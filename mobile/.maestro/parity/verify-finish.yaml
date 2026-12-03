@@ -1,0 +1,27 @@
+# Part 2: enter the real code, then walk the profile setup (Onboarding.Profile).
+appId: com.yosephmas.echoapp
+---
+- tapOn: "6-digit code"
+- eraseText: 6
+- inputText: ${CODE}
+- extendedWaitUntil: { visible: "Email verified", timeout: 15000 }
+- waitForAnimationToEnd
+- takeScreenshot: Auth.VerifyEmail--verified
+- tapOn: "Continue"
+- extendedWaitUntil: { visible: "You're in", timeout: 15000 }
+- waitForAnimationToEnd
+- takeScreenshot: Onboarding.Profile--default
+- tapOn: "Roll a new handle"
+- extendedWaitUntil: { visible: "Roll a new handle", timeout: 10000 }
+- waitForAnimationToEnd
+- takeScreenshot: Onboarding.Profile--rolled
+- tapOn: "Change avatar"
+- waitForAnimationToEnd
+- tapOn: "Avatar a11"
+- waitForAnimationToEnd
+- takeScreenshot: Onboarding.Profile--choosing-avatar
+- tapOn: "Use this avatar"
+- waitForAnimationToEnd
+- takeScreenshot: Onboarding.Profile--avatar-changed
+- tapOn: "Continue"
+- extendedWaitUntil: { visible: "Explore", timeout: 15000 }

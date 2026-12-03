@@ -78,7 +78,7 @@ export default function RootNavigator() {
             <Stack.Screen name="Tabs" component={Tabs} />
             <Stack.Screen name="Composer" component={Composer} options={{ presentation: "fullScreenModal", animation: "slide_from_bottom" }} />
             <Stack.Screen name="PostDetail" component={PostDetail} />
-            <Stack.Screen name="Report" component={ReportScreen} options={{ presentation: "modal" }} />
+            <Stack.Screen name="Report" component={ReportScreen} options={{ presentation: "fullScreenModal", animation: "slide_from_bottom" }} />
             <Stack.Screen name="Activity" component={ActivityScreen} />
             <Stack.Screen name="Topic" component={TopicScreen} />
             <Stack.Screen name="Author" component={AuthorProfile} />

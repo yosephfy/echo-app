@@ -1,5 +1,6 @@
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
-import React, { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import React, { useEffect, useState } from "react";
 import { View } from "react-native";
 import { api, ApiError } from "../../api/client";
 import { usePost } from "../../api/queries";
@@ -17,17 +18,24 @@ import { useTheme } from "../../ui/theme";
 
 export default function ReportScreen({ navigation, route }: NativeStackScreenProps<RootParams, "Report">) {
   const { colors } = useTheme();
+  const qc = useQueryClient();
   const post = usePost(route.params.postId);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [state, setState] = useState<"form" | "sent" | "already">("form");
   const [error, setError] = useState<ApiError | null>(null);
+  // A post can be reported once: when this reader already did, show their report instead of the form.
+  const earlier = post.data?.me.report;
+  useEffect(() => {
+    if (earlier && state === "form") { setState("already"); setReason(earlier.reason ?? ""); }
+  }, [earlier, state]);
 
   async function send() {
     setBusy(true); setError(null);
     try {
       await api.post(`/posts/${route.params.postId}/report`, { reason: reason.trim() || undefined });
       setState("sent");
+      void qc.invalidateQueries({ queryKey: ["posts", "detail", route.params.postId] });
     } catch (e) {
       if (e instanceof ApiError && e.code === "ALREADY_REPORTED") setState("already");
       else setError(e instanceof ApiError ? e : new ApiError(0, "Couldn't send your report. What you wrote is still here."));
@@ -37,8 +45,8 @@ export default function ReportScreen({ navigation, route }: NativeStackScreenPro
   if (state === "sent") {
     return (
       <FormScreen top={<TitleBar title="Report post" />} bottom={<Button label="Done" variant="primary" block onPress={() => navigation.goBack()} />}>
-        <ScrollBody contentContainerStyle={{ alignItems: "center", justifyContent: "center", gap: 14 }}>
-          <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: colors.primarySoft, alignItems: "center", justifyContent: "center" }}><Icon name="check" size={28} color={colors.primaryInk} /></View>
+        <ScrollBody contentContainerStyle={{ alignItems: "center", gap: 12, paddingTop: 56, paddingHorizontal: 32 }}>
+          <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: colors.primarySoft, alignItems: "center", justifyContent: "center" }}><Icon name="check" size={30} color={colors.primaryInk} /></View>
           <Text variant="title">Report sent</Text>
           <Text tone="muted" style={{ textAlign: "center" }}>We've stored your report. The post stays visible for now, and we can't promise when it will be reviewed.</Text>
         </ScrollBody>

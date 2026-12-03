@@ -38,8 +38,8 @@ export default function PasswordScreen({ navigation }: NativeStackScreenProps<Ro
   if (done) {
     return (
       <FormScreen top={<TopBar title="Password" onBack={() => navigation.goBack()} />} bottom={<Button label="Done" variant="primary" block onPress={() => navigation.goBack()} />}>
-        <ScrollBody contentContainerStyle={{ alignItems: "center", justifyContent: "center", gap: 14 }}>
-          <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: colors.primarySoft, alignItems: "center", justifyContent: "center" }}><Icon name="check" size={28} color={colors.primaryInk} /></View>
+        <ScrollBody contentContainerStyle={{ alignItems: "center", gap: 12, paddingTop: 56, paddingHorizontal: 32 }}>
+          <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: colors.primarySoft, alignItems: "center", justifyContent: "center" }}><Icon name="check" size={30} color={colors.primaryInk} /></View>
           <Text variant="title">Password changed</Text>
           <Text tone="muted" style={{ textAlign: "center" }}>Use your new password the next time you sign in.</Text>
         </ScrollBody>
@@ -54,8 +54,10 @@ export default function PasswordScreen({ navigation }: NativeStackScreenProps<Ro
         {error?.offline ? <Banner text="You're offline. Connect to the internet to change your password." /> : null}
         {error?.code === "WRONG_PASSWORD" ? <Banner tone="error" text="That password isn't right. Check it and try again." /> : null}
         {error && !error.offline && !error.code ? <Banner tone="error" text="We couldn't change your password right now. Please try again." /> : null}
-        <PasswordField label="Current password" value={current} onChangeText={setCurrent} placeholder="Your current password" autoComplete="current-password" />
-        <PasswordField label="New password" value={next} onChangeText={setNext} showBar error={fieldError} placeholder={`At least ${RULES.password.min} characters`} autoComplete="new-password" />
+        <PasswordField label="Current password" value={current} onChangeText={setCurrent} placeholder="Your current password" autoComplete="current-password"
+          error={!current && next ? "Enter your current password." : null} />
+        <PasswordField label="New password" value={next} onChangeText={setNext} showBar placeholder={`At least ${RULES.password.min} characters`} autoComplete="new-password"
+          error={fieldError ?? (next && [...next].length < RULES.password.min ? `Use at least ${RULES.password.min} characters.` : null)} />
       </ScrollBody>
     </FormScreen>
   );

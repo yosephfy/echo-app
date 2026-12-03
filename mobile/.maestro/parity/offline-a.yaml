@@ -1,0 +1,13 @@
+# Offline states, part 1: sign in and open the tabs so their data is on the device.
+# Then stop the local backend and run offline-b.yaml.
+appId: com.yosephmas.echoapp
+---
+- runFlow: ../sign-in.yaml
+- tapOn: "Explore"
+- waitForAnimationToEnd
+- tapOn: "Messages"
+- waitForAnimationToEnd
+- tapOn: "You"
+- waitForAnimationToEnd
+- tapOn: "Read"
+- waitForAnimationToEnd
