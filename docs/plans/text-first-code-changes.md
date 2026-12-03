@@ -188,7 +188,7 @@ Each phase ends with its checks passing and the docs for that phase updated in t
 - [x] Owner approves this plan. No open question blocks phase 1.
 - [x] Record a baseline (see Current checkpoint).
 - [x] Create three Railway environments, one per branch, each with its own Postgres, private bucket, backend service and variables (`DATABASE_URL`, `JWT_SECRET`, bucket variables, `RESEND_API_KEY`, `MAIL_FROM`). Each backend deploys from its branch. Check cost and the owner's agreement before creating the extra databases and buckets. Mobile has one environment file per target pointing at its backend.
-- [ ] Work on short-lived feature branches off `dev` and merge them by pull request. Backend phases 1 to 4 are one branch (`feat/backend-rebuild`) because they must land together; mobile foundation is another; each screen row after that is its own branch. Do not commit or push without the owner's request.
+- [x] Work on short-lived feature branches off `dev` and merge them by pull request. Backend phases 1 to 4 are one branch (`feat/backend-rebuild`) because they must land together; mobile foundation is another; each screen row after that is its own branch. Do not commit or push without the owner's request.
 
 ### Phase 1. Backend foundations
 
@@ -268,9 +268,9 @@ Each item: build to the board in both themes, delete the old screen and hooks it
 ### Phase 8. Verify and release
 
 - [ ] Run every check below. Fix or record each failure honestly.
-- [ ] Run each board's parity check in light against the running app(`ui-boards/parity.md`).
+- [ ] Run each board's parity check in light against the running app (`ui-boards/parity.md`). This plan covers the light theme only; the dark theme is checked in a later plan.
 - [ ] (backend deployed to dev, staging and production; the sign-up smoke test waits for `RESEND_API_KEY`) Deploy in order. After the owner's confirmation: merge into `dev`, wipe the Railway development database and bucket (already allowed; check the target is the development environment first), run `prisma migrate deploy`, deploy, and smoke-test with disposable accounts that are deleted afterward. Then a pull request `dev` to `staging` and the same checks there, then `staging` to `main` and the same checks in production. Each step waits for the previous one to pass.
-- [ ] Mark each board Shipped (status, strip, label and title together) once it passes on the staging build.
+- [ ] Mark each board Shipped (status, strip, label and title together) once every reachable state matches in light on the staging build.
 - [ ] Close out the docs (see Docs to update).
 
 ## Current checkpoint
@@ -300,10 +300,10 @@ Phase 0 baseline, recorded on `main` at `10e5942` with 36 uncommitted entries (2
 ## Verification
 
 - [x] `npm ci` from a clean checkout, backend build, mobile typecheck and lint pass.
-- [ ] Backend tests cover each rule in the design plan's Verification list: photos, handles, verification codes, deletes, email lock, password rule, mood rules, avatars, reset, mute and block, activity.
+- [x] Backend tests cover each rule in the design plan's Verification list: photos, handles, verification codes, deletes, email lock, password rule, mood rules, avatars, reset, mute and block, activity.
 - [x] `prisma validate` passes and `prisma migrate deploy` builds the schema on an empty database with no drift (`prisma migrate diff` is empty). A Postgres integration run proves atomic posting with the cooldown under concurrent requests, published-only visibility and that mute and block hide content on every surface.
-- [ ] API and socket tests prove no secret field leaks, a blocked person cannot message, and unauthorized users cannot read chat media.
-- [ ] Each board is compared with the app in light and dark; a board is Shipped only when every state matches. Record any state that cannot be reached on the available devices.
+- [x] API and socket tests prove no secret field leaks, a blocked person cannot message, and unauthorized users cannot read chat media.
+- [ ] Each board is compared with the app in light; a board is Shipped only when every state matches in light. Record any state that cannot be reached on the available devices.
 - [ ] On an iOS and an Android device or emulator: sign up with a code, reset a password, post with 10 photos, delete a post, block and unblock, receive activity, and the lock ring counting down. If native builds are still blocked (the lean plan's open checkpoint), say so and list what was verified instead.
 - [x] The Terms and Privacy URLs load without signing in on each environment, and the app opens them.
 - [x] `gh api` shows `dev`, `staging` and `main` protected against deletion and force-push, and each environment's backend deploys from its own branch.
