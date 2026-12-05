@@ -7,6 +7,10 @@ import {
   S3Client,
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createReadStream } from 'node:fs';
+import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import * as path from 'node:path';
 import { Readable } from 'node:stream';
 
 export interface ObjectStore {
@@ -163,8 +167,90 @@ export class MemoryObjectStore implements ObjectStore {
   }
 }
 
+/**
+ * Local development only (STORAGE_DRIVER=disk): files live under STORAGE_DIR, and the
+ * "signed" links point at this backend's own /storage/local route, signed with JWT_SECRET
+ * so the phone can upload and load photos the way it does with a bucket.
+ */
+export class DiskObjectStore implements ObjectStore {
+  readonly root = path.resolve(process.env.STORAGE_DIR || path.join(process.cwd(), '.local-storage'));
+  private readonly base = (process.env.LOCAL_STORAGE_URL || `http://localhost:${process.env.PORT || 3000}`).replace(/\/$/, '');
+  private readonly secret = process.env.JWT_SECRET || 'local-storage';
+
+  file(key: string) {
+    const f = path.resolve(this.root, key);
+    if (!f.startsWith(this.root + path.sep)) throw new Error('Bad media key');
+    return f;
+  }
+  private meta(key: string) {
+    return `${this.file(key)}.type`;
+  }
+  async put(key: string, body: Buffer, contentType: string) {
+    await mkdir(path.dirname(this.file(key)), { recursive: true });
+    await writeFile(this.file(key), body);
+    await writeFile(this.meta(key), contentType);
+  }
+  async get(key: string) {
+    try {
+      return { body: await readFile(this.file(key)), contentType: await this.type(key) };
+    } catch {
+      return null;
+    }
+  }
+  async head(key: string) {
+    try {
+      return { size: (await stat(this.file(key))).size, contentType: await this.type(key) };
+    } catch {
+      return null;
+    }
+  }
+  async stream(key: string) {
+    const h = await this.head(key);
+    return h ? { body: createReadStream(this.file(key)) as Readable, contentType: h.contentType } : null;
+  }
+  async deleteKeys(keys: string[]) {
+    for (const k of keys) await rm(this.file(k), { force: true }).then(() => rm(this.meta(k), { force: true }));
+  }
+  async deletePrefix(prefix: string) {
+    // Keys are paths: a prefix ending in "/" is a folder; one without is a single file.
+    const target = this.file(prefix.replace(/\/$/, ''));
+    await rm(target, { recursive: true, force: true });
+    await rm(`${target}.type`, { force: true });
+  }
+  private async type(key: string) {
+    return readFile(this.meta(key), 'utf8').catch(() => 'application/octet-stream');
+  }
+
+  /** Signs "method key expiry size" so a link only works for what it was issued for. */
+  sign(method: 'GET' | 'PUT', key: string, exp: number, size = 0) {
+    return createHmac('sha256', this.secret).update(`${method} ${key} ${exp} ${size}`).digest('hex');
+  }
+  verify(method: 'GET' | 'PUT', key: string, exp: number, size: number, sig: string) {
+    if (!Number.isFinite(exp) || exp < Date.now() / 1000) return false;
+    const want = Buffer.from(this.sign(method, key, exp, size));
+    const got = Buffer.from(String(sig));
+    return want.length === got.length && timingSafeEqual(want, got);
+  }
+  private link(method: 'GET' | 'PUT', key: string, ttlSeconds: number, size = 0) {
+    const exp = Math.floor(Date.now() / 1000) + ttlSeconds;
+    const q = `exp=${exp}${size ? `&size=${size}` : ''}&sig=${this.sign(method, key, exp, size)}`;
+    return `${this.base}/storage/local/${key.split('/').map(encodeURIComponent).join('/')}?${q}`;
+  }
+  async signedGet(key: string, ttlSeconds: number) {
+    return this.link('GET', key, ttlSeconds);
+  }
+  async signedPut(key: string, contentType: string, sizeBytes: number, ttlSeconds: number) {
+    return { url: this.link('PUT', key, ttlSeconds, sizeBytes), headers: { 'Content-Type': contentType } };
+  }
+}
+
 export function createObjectStore(): ObjectStore {
-  return process.env.STORAGE_DRIVER === 'memory'
-    ? new MemoryObjectStore()
-    : new S3ObjectStore();
+  const driver = process.env.STORAGE_DRIVER;
+  if (driver === 'memory') return new MemoryObjectStore();
+  if (driver === 'disk') {
+    // Like a missing bucket, a disk store on a server would lose every photo on the next deploy.
+    if (process.env.NODE_ENV === 'production') throw new Error('STORAGE_DRIVER=disk is for local development only');
+    return new DiskObjectStore();
+  }
+  return new S3ObjectStore();
 }
