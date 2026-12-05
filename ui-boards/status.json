@@ -74,11 +74,11 @@
       "updated": "2026-12-03"
     },
     "Messages.PhotoViewer": {
-      "status": "Approved",
+      "status": "Shipped",
       "files": [
         "mobile/src/features/messages/PhotoViewer.tsx"
       ],
-      "updated": "2026-12-01"
+      "updated": "2026-12-05"
     },
     "Messages.Thread": {
       "status": "Shipped",

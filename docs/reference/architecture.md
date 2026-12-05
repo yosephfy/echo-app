@@ -8,7 +8,7 @@ The mobile app calls one NestJS HTTP API and connects to its Socket.IO root name
 
 ## Photos
 
-The app asks for an upload grant, uploads straight to the bucket, then asks the backend to complete it. The backend re-encodes the image with `sharp`, strips its metadata, stores a feed-size and a thumbnail version and deletes the original. Posts reference photos by key; responses carry short-lived signed URLs. Tests use an in-memory object store (`STORAGE_DRIVER=memory`).
+The app asks for an upload grant, uploads straight to the bucket, then asks the backend to complete it. The backend re-encodes the image with `sharp`, strips its metadata, stores a feed-size and a thumbnail version and deletes the original. Posts reference photos by key; responses carry short-lived signed URLs. Tests use an in-memory object store (`STORAGE_DRIVER=memory`). `npm run dev` without `S3_BUCKET` uses a disk store (`STORAGE_DRIVER=disk`): files go to `backend/.local-storage`, and the grant and photo links point at the backend's own `/storage/local/...` route, signed with `JWT_SECRET` and limited in time and size. The backend refuses to start with the disk store when `NODE_ENV` is `production`.
 
 ## Email
 

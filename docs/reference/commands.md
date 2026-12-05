@@ -21,7 +21,7 @@ Output on success:
 
 - `setup`: `ok  node <version>`, `ok  <tool> found`, `ok  dependencies installed, Prisma client generated`, `ok  backend/.env exists` (or `created ... from the example`), then `next: npm run db:local:start, then npm run dev`.
 - `db:local:start`, `db:local:stop`: `done`.
-- `dev`: `database: <host>/<name>`, `migrations applied; starting the backend on http://localhost:3000 (Ctrl+C to stop)`, then the backend's own log. Without `RESEND_API_KEY` no email is sent, and each sign-up or reset code appears in that log as `SIGNUP code for <email> is <code>` (or `RESET`).
+- `dev`: `database: <host>/<name>`, `migrations applied; starting the backend on http://localhost:3000 (Ctrl+C to stop)`, then the backend's own log. Without `RESEND_API_KEY` no email is sent, and each sign-up or reset code appears in that log as `SIGNUP code for <email> is <code>` (or `RESET`). Without `S3_BUCKET`, photos are kept on disk in `backend/.local-storage` and served by the backend, so photo uploads work on a simulator.
 - `db:migrate`: `migrations applied`. `db:migrate:new`: `created and applied migration "<name>"; commit backend/prisma/migrations`.
 - `db:reset:local`: `This drops and recreates the local database "<name>". Everything in it is lost.`, a prompt to type the database name (skipped with `--yes`), `recreated <name>`, then `done`.
 - `dev:seed`: `seeded 3 accounts (password: "correct horse battery"): demo@example.com, fern@example.com, june@example.com`.
