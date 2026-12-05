@@ -32,9 +32,7 @@ Steps a person can follow.
 
 Temporary. Deleted when shipped.
 
-- [Lean app architecture overhaul](./plans/lean-app-overhaul.md) — In progress.
-- [Text-first social experience](./plans/text-first-social-experience.md) — Draft.
-- [Text-first code changes](./plans/text-first-code-changes.md) — Shipped.
+- None.
 
 ## In-app documents
 
