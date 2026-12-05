@@ -12,4 +12,4 @@ Use PostgreSQL for cooldown and app state, a private Railway bucket for media, a
 
 ## Consequences
 
-The running stack can become backend, Postgres, and bucket. Chat and reply notifications require the app to be open. Old Firebase media is not migrated in this development phase. The report dashboard and human review workflow require later design. Cutover status is tracked in the [plan](../plans/lean-app-overhaul.md).
+The running stack can become backend, Postgres, and bucket. Chat and reply notifications require the app to be open. Old Firebase media is not migrated in this development phase. The report dashboard and human review workflow require later design. Cutover status was tracked in a plan that has since shipped and been deleted.
