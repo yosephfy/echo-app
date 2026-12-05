@@ -15,7 +15,9 @@ run(() => {
       DATABASE_URL: url,
       JWT_SECRET: process.env.JWT_SECRET || 'local-development-secret-change-me-please',
       JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN || '30d',
-      STORAGE_DRIVER: process.env.S3_BUCKET ? '' : 'memory',
+      STORAGE_DRIVER: process.env.S3_BUCKET ? '' : 'disk',
+      // Without a bucket, photos are kept in backend/.local-storage and served by this backend.
+      STORAGE_DIR: process.env.STORAGE_DIR || require('node:path').join(__dirname, '..', 'backend', '.local-storage'),
       ENABLE_CORS: 'true',
       // Without RESEND_API_KEY no email is sent; print sign-up and reset codes in the log instead.
       MAIL_LOG_CODES: 'true',

@@ -64,3 +64,6 @@ coverage/
 
 # Maestro output
 mobile/.maestro/report.xml
+
+# Local photo storage (STORAGE_DRIVER=disk)
+.local-storage/
