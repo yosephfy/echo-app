@@ -12,7 +12,7 @@ The app asks for an upload grant, uploads straight to the bucket, then asks the 
 
 ## Email
 
-Sign-up and reset codes are sent through Resend from `MAIL_FROM` (`support@mail.tezerayo.com`) when `RESEND_API_KEY` is set. Without a key (development and tests) the code is kept in memory and nothing is sent.
+Sign-up and reset codes are sent through Resend from `MAIL_FROM` (`support@mail.tezerayo.com`) when `RESEND_API_KEY` is set. Without a key (development and tests) nothing is sent and the code is kept in memory; `npm run dev` also prints it in the backend log (`MAIL_LOG_CODES`, never in production).
 
 ## Environments
 
@@ -20,4 +20,8 @@ Three protected branches map to three Railway environments, promoted in order: `
 
 ## Mobile
 
-The app uses Expo and `expo-notifications` for the device reminder. The server sends no remote push notifications and calls no moderation provider.
+The app is Expo (SDK 58, React Native 0.88). `mobile/src` has `api` (HTTP client, queries, socket, uploads), `app` (navigation and the tab bar), `features` (one folder per board row: auth, onboarding, read, write, explore, activity, messages, you, profile, safety, settings), `lib` (session, query client, rules, time, reminders) and `ui` (the design system from the boards' Foundations). Data comes through TanStack Query; the cache lives in memory only.
+
+The app counts itself offline when a request can't reach the server, checks again every 10 seconds, and refreshes the screen once the server answers. While offline, screens show what was loaded since the app opened and disable actions that need the server. The last profile is kept on the device with the session, so the app opens offline.
+
+`expo-notifications` schedules the device reminder. The server sends no remote push notifications and calls no moderation provider.

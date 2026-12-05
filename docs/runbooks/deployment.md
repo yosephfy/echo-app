@@ -11,7 +11,7 @@ Every command is described in [Project commands](../reference/commands.md).
 1. `npm run setup` installs dependencies, generates the Prisma client and creates `backend/.env` from the example. Without `RESEND_API_KEY` no email is sent.
 2. `npm run db:local:start` starts a local PostgreSQL 16 with `echo_dev` and `echo_test` (it needs Homebrew's `postgresql@16`).
 3. `npm run dev` applies migrations and runs the backend. `npm run dev:seed` adds demo accounts. To change the schema, edit `backend/prisma/schema.prisma`, run `npm run db:migrate:new -- <name>` and commit the generated migration.
-4. `npm run check` typechecks, builds and runs the backend tests (they use `TEST_DATABASE_URL`, apply migrations themselves and keep photos in memory).
+4. `npm run check` typechecks, builds and runs the backend tests (they use `TEST_DATABASE_URL`, apply migrations themselves and keep photos in memory). Without `S3_BUCKET`, `npm run dev` keeps photos in `backend/.local-storage`.
 5. `npm run smoke -- --env dev` checks a deployed backend; `npm run mobile:start -- --env dev` points the app at it.
 
 ## Railway (each environment)
@@ -23,6 +23,6 @@ Every command is described in [Project commands](../reference/commands.md).
 
 ## Mobile
 
-Set `EXPO_PUBLIC_API_URL` for the target environment (see `mobile/.env.example`), run Expo with `npm --workspace=mobile start` and build with the native Android or iOS toolchain.
+`npm run mobile:ios -- --env <local|dev|staging>` builds and runs the app on the iOS simulator pointed at that environment's backend (URLs in `mobile/environments.json`); `npm run mobile:build:ios -- --env <env>` makes a release build. Testing on the simulator is in [device testing](./device-testing.md).
 
-The [lean overhaul plan](../plans/lean-app-overhaul.md) records unfinished device checks.
+The app's JavaScript reaches phones only with a new app build. The EAS Update check on pull requests fails until the Expo account is linked to a GitHub user with access to the repository.

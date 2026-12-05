@@ -41,6 +41,7 @@ Echo requires an account for everything except the legal pages. Public profile a
 - **Search** finds mood words, hashtags, people by handle and posts by their text. Mood-word and hashtag pages list their posts newest first.
 - A public **author profile** shows handle, avatar, the month joined, the bio and the mood words the person uses most, with no counts.
 - **Saved** posts are private to their owner.
+- **Offline**, the app keeps showing what it loaded since it was opened and says so; posting, replying, messaging, searching and profile changes wait for a connection. A draft post stays on the device.
 
 ## Mute and block
 

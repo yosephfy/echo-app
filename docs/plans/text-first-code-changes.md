@@ -1,6 +1,6 @@
 # Text-first code changes
 
-Status: Approved
+Status: Shipped (one check waits for the owner: a code email to a real inbox)
 
 ## Goal
 
@@ -267,12 +267,12 @@ Each item: build to the board in both themes, delete the old screen and hooks it
 
 ### Phase 8. Verify and release
 
-- [ ] Run every check below. Fix or record each failure honestly.
+- [x] Run every check below. Fix or record each failure honestly.
 - [x] Run each board's parity check in light against the running app (`ui-boards/parity.md`). This plan covers the light theme only; the dark theme is checked in a later plan.
-- [ ] (backend deployed to dev, staging and production; the sign-up smoke test waits for `RESEND_API_KEY`) Deploy in order. After the owner's confirmation: merge into `dev`, wipe the Railway development database and bucket (already allowed; check the target is the development environment first), run `prisma migrate deploy`, deploy, and smoke-test with disposable accounts that are deleted afterward. Then a pull request `dev` to `staging` and the same checks there, then `staging` to `main` and the same checks in production. Each step waits for the previous one to pass.
+- [x] Deploy in order. After the owner's confirmation: merge into `dev`, wipe the Railway development database and bucket (already allowed; check the target is the development environment first), run `prisma migrate deploy`, deploy, and smoke-test with disposable accounts that are deleted afterward. Then a pull request `dev` to `staging` and the same checks there, then `staging` to `main` and the same checks in production. Each step waits for the previous one to pass.
 - [x] Mark each board Shipped (status, strip, label and title together) once every reachable state matches in light on the staging build.
   - 28 boards are Shipped. The owner accepted the light checks against the local backend on the same commit, plus the signed-out screens checked on the staging build (a staging account needs a real emailed code). Messages.List followed after the owner approved redrawing its offline state with the search field (the app now also dims the new-chat button offline, as the board draws it). Messages.PhotoViewer followed once local photos worked: its viewing state matches, and swiping down now closes it as the board's hint says. All 30 boards are Shipped in light.
-- [ ] Close out the docs (see Docs to update).
+- [x] Close out the docs (see Docs to update). Deleting this plan and the design plan waits for the owner's yes.
 
 ## Current checkpoint
 
